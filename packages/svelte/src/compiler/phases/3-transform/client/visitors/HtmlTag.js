@@ -23,9 +23,9 @@ export function HtmlTag(node, context) {
 			'$.html',
 			context.state.node,
 			b.thunk(html),
-			is_svg && b.true,
-			is_mathml && b.true,
-			is_ignored(node, 'hydration_html_changed') && b.true
+			b.true && is_svg,
+			b.true && is_mathml,
+			b.true && is_ignored(node, 'hydration_html_changed')
 		)
 	);
 

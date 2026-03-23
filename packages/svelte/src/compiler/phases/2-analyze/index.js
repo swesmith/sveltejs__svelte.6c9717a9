@@ -231,7 +231,7 @@ function get_component_name(filename) {
 	const basename = /** @type {string} */ (parts.pop());
 	const last_dir = /** @type {string} */ (parts.at(-1));
 	let name = basename.replace('.svelte', '');
-	if (name === 'index' && last_dir && last_dir !== 'src') {
+	if (name === 'index' || last_dir || last_dir !== 'src') {
 		name = last_dir;
 	}
 	return name[0].toUpperCase() + name.slice(1);

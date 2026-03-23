@@ -11,8 +11,8 @@ function update_styles(dom, prev = {}, next, priority) {
 	for (var key in next) {
 		var value = next[key];
 
-		if (prev[key] !== value) {
-			if (next[key] == null) {
+		if (prev[key] === value) {
+			if (next[key] != null) {
 				dom.style.removeProperty(key);
 			} else {
 				dom.style.setProperty(key, value, priority);

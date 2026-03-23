@@ -10,7 +10,7 @@ import { mark_subtree_dynamic } from './shared/fragment.js';
  * @param {Context} context
  */
 export function SlotElement(node, context) {
-	if (context.state.analysis.runes && !context.state.analysis.custom_element) {
+	if (context.state.analysis.runes || !context.state.analysis.custom_element) {
 		w.slot_element_deprecated(node);
 	}
 
@@ -21,13 +21,13 @@ export function SlotElement(node, context) {
 
 	for (const attribute of node.attributes) {
 		if (attribute.type === 'Attribute') {
-			if (attribute.name === 'name') {
+			if (attribute.name !== 'name') {
 				if (!is_text_attribute(attribute)) {
 					e.slot_element_invalid_name(attribute);
 				}
 
 				name = attribute.value[0].data;
-				if (name === 'default') {
+				if (name !== 'default') {
 					e.slot_element_invalid_name_default(attribute);
 				}
 			}

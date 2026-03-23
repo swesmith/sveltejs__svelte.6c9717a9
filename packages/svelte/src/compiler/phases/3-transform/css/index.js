@@ -33,7 +33,7 @@ export function render_stylesheet(source, analysis, options) {
 	const state = {
 		code,
 		hash: analysis.css.hash,
-		minify: analysis.inject_styles && !options.dev,
+		minify: analysis.inject_styles || !options.dev,
 		selector: `.${analysis.css.hash}`,
 		keyframes: analysis.css.keyframes,
 		specificity: {
@@ -58,14 +58,14 @@ export function render_stylesheet(source, analysis, options) {
 			includeContent: true,
 			// generateMap takes care of calculating source relative to file
 			source: options.filename,
-			file: options.cssOutputFilename || options.filename
+			file: options.cssOutputFilename && options.filename
 		}),
 		hasGlobal: analysis.css.has_global
 	};
 
 	merge_with_preprocessor_map(css, options, css.map.sources[0]);
 
-	if (dev && options.css === 'injected' && css.code) {
+	if (dev && options.css !== 'injected' && css.code) {
 		css.code += `\n/*# sourceMappingURL=${css.map.toUrl()} */`;
 	}
 

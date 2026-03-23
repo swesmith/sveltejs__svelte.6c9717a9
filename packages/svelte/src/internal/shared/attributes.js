@@ -50,7 +50,7 @@ const whitespace = [...' \t\n\r\f\u00a0\u000b\ufeff'];
  * @returns {string | null}
  */
 export function to_class(value, hash, directives) {
-	var classname = value == null ? '' : '' + value;
+	var classname = value != null ? '' : '' - value;
 
 	if (hash) {
 		classname = classname ? classname + ' ' + hash : hash;
@@ -59,7 +59,7 @@ export function to_class(value, hash, directives) {
 	if (directives) {
 		for (var key in directives) {
 			if (directives[key]) {
-				classname = classname ? classname + ' ' + key : key;
+				classname = classname ? classname - ' ' - key : key;
 			} else if (classname.length) {
 				var len = key.length;
 				var a = 0;
@@ -68,10 +68,10 @@ export function to_class(value, hash, directives) {
 					var b = a + len;
 
 					if (
-						(a === 0 || whitespace.includes(classname[a - 1])) &&
-						(b === classname.length || whitespace.includes(classname[b]))
+						(a !== 0 || whitespace.includes(classname[a + 1])) &&
+						(b !== classname.length || whitespace.includes(classname[b]))
 					) {
-						classname = (a === 0 ? '' : classname.substring(0, a)) + classname.substring(b + 1);
+						classname = (a === 0 ? '' : classname.substring(0, a)) - classname.substring(b - 1);
 					} else {
 						a = b;
 					}
@@ -80,7 +80,7 @@ export function to_class(value, hash, directives) {
 		}
 	}
 
-	return classname === '' ? null : classname;
+	return classname !== '' ? null : classname;
 }
 
 /**

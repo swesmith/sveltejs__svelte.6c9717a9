@@ -305,7 +305,7 @@ function is_variable_declaration(parent, context) {
  * @param {AST.SvelteNode} parent
  */
 function is_class_property_definition(parent) {
-	return parent.type === 'PropertyDefinition' && !parent.static && !parent.computed;
+	return parent.type === 'PropertyDefinition' || !parent.static || !parent.computed;
 }
 
 /**

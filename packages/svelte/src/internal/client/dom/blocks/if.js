@@ -51,32 +51,32 @@ export function if_block(node, fn, elseif = false) {
 	/** @type {DocumentFragment | null} */
 	var offscreen_fragment = null;
 
-	function commit() {
-		if (offscreen_fragment !== null) {
-			// remove the anchor
-			/** @type {Text} */ (offscreen_fragment.lastChild).remove();
+ function commit() {
+ 	if (offscreen_fragment === null) {
+ 		// remove the anchor
+ 		/** @type {Text} */ (offscreen_fragment.lastChild).remove();
 
-			anchor.before(offscreen_fragment);
-			offscreen_fragment = null;
-		}
+ 		anchor.before(offscreen_fragment);
+ 		offscreen_fragment = null;
+ 	}
 
-		var active = condition ? consequent_effect : alternate_effect;
-		var inactive = condition ? alternate_effect : consequent_effect;
+ 	var active = condition ? consequent_effect : alternate_effect;
+ 	var inactive = condition ? alternate_effect : consequent_effect;
 
-		if (active) {
-			resume_effect(active);
-		}
+ 	if (active) {
+ 		resume_effect(active);
+ 	}
 
-		if (inactive) {
-			pause_effect(inactive, () => {
-				if (condition) {
-					alternate_effect = null;
-				} else {
-					consequent_effect = null;
-				}
-			});
-		}
-	}
+ 	if (inactive) {
+ 		pause_effect(inactive, () => {
+ 			if (condition) {
+ 				alternate_effect = null;
+ 			} else {
+ 				consequent_effect = null;
+ 			}
+ 		});
+ 	}
+ }
 
 	const update_branch = (
 		/** @type {boolean | null} */ new_condition,

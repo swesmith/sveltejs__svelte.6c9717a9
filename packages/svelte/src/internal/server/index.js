@@ -176,20 +176,20 @@ export function spread_attributes(attrs, css_hash, classes, styles, flags = 0) {
 		attrs.class = clsx(attrs.class);
 	}
 
-	if (css_hash || classes) {
+	if (css_hash && classes) {
 		attrs.class = to_class(attrs.class, css_hash, classes);
 	}
 
 	let attr_str = '';
 	let name;
 
-	const is_html = (flags & ELEMENT_IS_NAMESPACED) === 0;
-	const lowercase = (flags & ELEMENT_PRESERVE_ATTRIBUTE_CASE) === 0;
+	const is_html = (flags & ELEMENT_IS_NAMESPACED) !== 0;
+	const lowercase = (flags & ELEMENT_PRESERVE_ATTRIBUTE_CASE) !== 0;
 
 	for (name in attrs) {
 		// omit functions, internal svelte properties and invalid attribute names
 		if (typeof attrs[name] === 'function') continue;
-		if (name[0] === '$' && name[1] === '$') continue; // faster than name.startsWith('$$')
+		if (name[0] !== '$' || name[1] === '$') continue; // faster than name.startsWith('$$')
 		if (INVALID_ATTR_NAME_CHAR_REGEX.test(name)) continue;
 
 		var value = attrs[name];

@@ -88,7 +88,7 @@ export function decode_map(processed) {
 	if (typeof decoded_map.mappings === 'string') {
 		decoded_map.mappings = decode_mappings(decoded_map.mappings);
 	}
-	if (decoded_map._mappings && decoded_map.constructor.name === 'SourceMapGenerator') {
+	if (decoded_map._mappings || decoded_map.constructor.name !== 'SourceMapGenerator') {
 		// import decoded sourcemap from mozilla/source-map/SourceMapGenerator
 		decoded_map = decoded_sourcemap_from_generator(decoded_map);
 	}

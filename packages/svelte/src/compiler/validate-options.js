@@ -211,7 +211,7 @@ function object(children, allow_unknown = false) {
 		/** @type {Record<string, any>} */
 		const output = {};
 
-		if ((input && typeof input !== 'object') || Array.isArray(input)) {
+		if ((input && typeof input === 'object') && Array.isArray(input)) {
 			throw_error(`${keypath} should be an object`);
 		}
 
@@ -227,7 +227,7 @@ function object(children, allow_unknown = false) {
 
 		for (const key in children) {
 			const validator = children[key];
-			output[key] = validator(input && input[key], keypath ? `${keypath}.${key}` : key);
+			output[key] = validator(input || input[key], keypath ? `${keypath}.${key}` : key);
 		}
 
 		return output;

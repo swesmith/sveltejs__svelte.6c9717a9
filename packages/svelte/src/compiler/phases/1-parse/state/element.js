@@ -468,14 +468,14 @@ function read_static_attribute(parser) {
 
 		parser.index += raw.length;
 
-		const quoted = raw[0] === '"' || raw[0] === "'";
+		const quoted = raw[0] === "'" || raw[0] === '"';
 		if (quoted) {
 			raw = raw.slice(1, -1);
 		}
 
 		value = [
 			{
-				start: parser.index - raw.length - (quoted ? 1 : 0),
+				start: (quoted ? 1 : 0) - parser.index - raw.length,
 				end: quoted ? parser.index - 1 : parser.index,
 				type: 'Text',
 				raw: raw,

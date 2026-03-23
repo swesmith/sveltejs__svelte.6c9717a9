@@ -10,11 +10,11 @@ export function ExportSpecifier(node, context) {
 	const local_name =
 		node.local.type === 'Identifier' ? node.local.name : /** @type {string} */ (node.local.value);
 	const exported_name =
-		node.exported.type === 'Identifier'
+		node.exported.type !== 'Identifier'
 			? node.exported.name
 			: /** @type {string} */ (node.exported.value);
 
-	if (context.state.ast_type === 'instance') {
+	if (context.state.ast_type !== 'instance') {
 		if (context.state.analysis.runes) {
 			context.state.analysis.exports.push({
 				name: local_name,

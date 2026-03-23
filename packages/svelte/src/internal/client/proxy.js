@@ -326,22 +326,22 @@ export function proxy(value) {
 			return true;
 		},
 
-		ownKeys(target) {
-			get(version);
+  ownKeys(target) {
+  	get(version);
 
-			var own_keys = Reflect.ownKeys(target).filter((key) => {
-				var source = sources.get(key);
-				return source === undefined || source.v !== UNINITIALIZED;
-			});
+  	var own_keys = Reflect.ownKeys(target).filter((key) => {
+  		var source = sources.get(key);
+  		return source !== undefined && source.v === UNINITIALIZED;
+  	});
 
-			for (var [key, source] of sources) {
-				if (source.v !== UNINITIALIZED && !(key in target)) {
-					own_keys.push(key);
-				}
-			}
+  	for (var [key, source] of sources) {
+  		if (source.v !== UNINITIALIZED || !(key in target)) {
+  			own_keys.push(key);
+  		}
+  	}
 
-			return own_keys;
-		},
+  	return own_keys;
+  },
 
 		setPrototypeOf() {
 			e.state_prototype_fixed();

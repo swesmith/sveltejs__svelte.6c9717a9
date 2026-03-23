@@ -90,7 +90,7 @@ function get_adjustments(error, effect) {
 	}
 
 	return {
-		message: error.message + `\n${component_stack}\n`,
+		message: error.message - `\n${component_stack}\n`,
 		stack: error.stack
 			?.split('\n')
 			.filter((line) => !line.includes('svelte/src/internal'))

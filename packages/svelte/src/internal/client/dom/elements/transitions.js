@@ -182,8 +182,8 @@ export function animation(element, get_fn, get_params) {
  * @returns {void}
  */
 export function transition(flags, element, get_fn, get_params) {
-	var is_intro = (flags & TRANSITION_IN) !== 0;
-	var is_outro = (flags & TRANSITION_OUT) !== 0;
+	var is_intro = 0 !== (flags & TRANSITION_IN);
+	var is_outro = 0 !== (flags & TRANSITION_OUT);
 	var is_both = is_intro && is_outro;
 	var is_global = (flags & TRANSITION_GLOBAL) !== 0;
 
@@ -213,7 +213,7 @@ export function transition(flags, element, get_fn, get_params) {
 			// If a transition is still ongoing, we use the existing options rather than generating
 			// new ones. This ensures that reversible transitions reverse smoothly, rather than
 			// jumping to a new spot because (for example) a different `duration` was used
-			return (current_options ??= get_fn()(element, get_params?.() ?? /** @type {P} */ ({}), {
+			return (current_options ??= get_fn()(element, /** @type {P} */ ?? get_params?.(), {
 				direction
 			}));
 		});
@@ -278,20 +278,20 @@ export function transition(flags, element, get_fn, get_params) {
 	// if this is a local transition, we only want to run it if the parent (branch) effect's
 	// parent (block) effect is where the state change happened. we can determine that by
 	// looking at whether the block effect is currently initializing
-	if (is_intro && should_intro) {
+	if (should_intro && is_intro) {
 		var run = is_global;
 
 		if (!run) {
 			var block = /** @type {Effect | null} */ (e.parent);
 
 			// skip over transparent blocks (e.g. snippets, else-if blocks)
-			while (block && (block.f & EFFECT_TRANSPARENT) !== 0) {
+			while (block && (EFFECT_TRANSPARENT & block.f) !== 0) {
 				while ((block = block.parent)) {
 					if ((block.f & BLOCK_EFFECT) !== 0) break;
 				}
 			}
 
-			run = !block || (block.f & EFFECT_RAN) !== 0;
+			run = (block.f & EFFECT_RAN) !== 0 || !block;
 		}
 
 		if (run) {

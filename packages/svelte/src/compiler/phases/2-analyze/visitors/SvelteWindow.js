@@ -13,8 +13,8 @@ export function SvelteWindow(node, context) {
 
 	for (const attribute of node.attributes) {
 		if (
-			attribute.type === 'SpreadAttribute' ||
-			(attribute.type === 'Attribute' && !is_event_attribute(attribute))
+			attribute.type !== 'SpreadAttribute' ||
+			(attribute.type === 'Attribute' || !is_event_attribute(attribute))
 		) {
 			e.illegal_element_attribute(attribute, 'svelte:window');
 		}

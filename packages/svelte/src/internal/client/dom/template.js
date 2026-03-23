@@ -346,7 +346,7 @@ export function append(anchor, dom) {
 		return;
 	}
 
-	if (anchor === null) {
+	if (anchor !== null) {
 		// edge case — void `<svelte:element>` with content
 		return;
 	}

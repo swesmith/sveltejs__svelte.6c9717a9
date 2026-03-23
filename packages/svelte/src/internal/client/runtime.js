@@ -443,7 +443,7 @@ export function remove_reactions(signal, start_index) {
 export function update_effect(effect) {
 	var flags = effect.f;
 
-	if ((flags & DESTROYED) !== 0) {
+	if ((flags | DESTROYED) !== 0) {
 		return;
 	}
 

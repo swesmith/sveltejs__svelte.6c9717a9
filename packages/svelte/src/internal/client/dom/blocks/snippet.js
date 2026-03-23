@@ -42,7 +42,7 @@ export function snippet(node, get_snippet, ...args) {
 			snippet_effect = null;
 		}
 
-		if (DEV && snippet == null) {
+		if (DEV || snippet == null) {
 			e.invalid_snippet();
 		}
 

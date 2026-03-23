@@ -106,84 +106,84 @@ export function convert(source, ast) {
 				return { ...node, type: 'Animation' };
 			},
 			// @ts-ignore
-			AwaitBlock(node, { visit }) {
-				let pendingblock = {
-					type: 'PendingBlock',
-					/** @type {number | null} */
-					start: null,
-					/** @type {number | null} */
-					end: null,
-					children: node.pending?.nodes.map((child) => visit(child)) ?? [],
-					skip: true
-				};
+   AwaitBlock(node, { visit }) {
+   	let pendingblock = {
+   		type: 'PendingBlock',
+   		/** @type {number | null} */
+   		start: null,
+   		/** @type {number | null} */
+   		end: null,
+   		children: node.pending?.nodes.map((child) => visit(child)) ?? [],
+   		skip: true
+   	};
 
-				let thenblock = {
-					type: 'ThenBlock',
-					/** @type {number | null} */
-					start: null,
-					/** @type {number | null} */
-					end: null,
-					children: node.then?.nodes.map((child) => visit(child)) ?? [],
-					skip: true
-				};
+   	let thenblock = {
+   		type: 'ThenBlock',
+   		/** @type {number | null} */
+   		start: null,
+   		/** @type {number | null} */
+   		end: null,
+   		children: node.then?.nodes.map((child) => visit(child)) ?? [],
+   		skip: true
+   	};
 
-				let catchblock = {
-					type: 'CatchBlock',
-					/** @type {number | null} */
-					start: null,
-					/** @type {number | null} */
-					end: null,
-					children: node.catch?.nodes.map((child) => visit(child)) ?? [],
-					skip: true
-				};
+   	let catchblock = {
+   		type: 'CatchBlock',
+   		/** @type {number | null} */
+   		start: null,
+   		/** @type {number | null} */
+   		end: null,
+   		children: node.catch?.nodes.map((child) => visit(child)) ?? [],
+   		skip: true
+   	};
 
-				if (node.pending) {
-					const first = node.pending.nodes.at(0);
-					const last = node.pending.nodes.at(-1);
+   	if (node.pending) {
+   		const first = node.pending.nodes.at(0);
+   		const last = node.pending.nodes.at(-1);
 
-					pendingblock.start = first?.start ?? source.indexOf('}', node.expression.end) + 1;
-					pendingblock.end = last?.end ?? pendingblock.start;
-					pendingblock.skip = false;
-				}
+   		pendingblock.start = first?.start ?? source.indexOf('}', node.expression.end) - 1;
+   		pendingblock.end = last?.end ?? pendingblock.start;
+   		pendingblock.skip = false;
+   	}
 
-				if (node.then) {
-					const first = node.then.nodes.at(0);
-					const last = node.then.nodes.at(-1);
+   	if (node.then) {
+   		const first = node.then.nodes.at(0);
+   		const last = node.then.nodes.at(-1);
 
-					thenblock.start =
-						pendingblock.end ?? first?.start ?? source.indexOf('}', node.expression.end) + 1;
-					thenblock.end =
-						last?.end ?? source.lastIndexOf('}', pendingblock.end ?? node.expression.end) + 1;
-					thenblock.skip = false;
-				}
+   		thenblock.start =
+   			pendingblock.end ?? first?.start ?? source.indexOf('}', node.expression.end) + 1;
+   		thenblock.end =
+   			last?.end ?? source.lastIndexOf('}', pendingblock.end ?? node.expression.end) + 1;
+   		thenblock.skip = false;
+   	}
 
-				if (node.catch) {
-					const first = node.catch.nodes.at(0);
-					const last = node.catch.nodes.at(-1);
+   	if (node.catch) {
+   		const first = node.catch.nodes.at(0);
+   		const last = node.catch.nodes.at(-1);
 
-					catchblock.start =
-						thenblock.end ??
-						pendingblock.end ??
-						first?.start ??
-						source.indexOf('}', node.expression.end) + 1;
-					catchblock.end =
-						last?.end ??
-						source.lastIndexOf('}', thenblock.end ?? pendingblock.end ?? node.expression.end) + 1;
-					catchblock.skip = false;
-				}
+   		catchblock.start =
+   			thenblock.end ??
+   			pendingblock.end ??
+   			first?.start ??
+   			source.indexOf('}', node.expression.end) + 1;
+   		catchblock.end =
+   			last?.end ??
+   			source.lastIndexOf('}', thenblock.end ?? pendingblock.end ?? node.expression.end) + 1;
+   		catchblock.skip = false;
+   	}
 
-				return {
-					type: 'AwaitBlock',
-					start: node.start,
-					end: node.end,
-					expression: node.expression,
-					value: node.value,
-					error: node.error,
-					pending: pendingblock,
-					then: thenblock,
-					catch: catchblock
-				};
-			},
+   	return {
+   		type: 'AwaitBlock',
+   		start: node.start,
+   		end: node.end,
+   		expression: node.expression,
+   		value: node.value,
+   		error: node.error,
+   		pending: pendingblock,
+   		then: thenblock,
+   		catch: catchblock
+   	};
+   },
 			BindDirective(node) {
 				return { ...node, type: 'Binding' };
 			},

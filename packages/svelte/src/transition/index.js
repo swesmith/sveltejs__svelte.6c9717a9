@@ -108,7 +108,7 @@ var slide_warning = false;
 export function slide(node, { delay = 0, duration = 400, easing = cubic_out, axis = 'y' } = {}) {
 	const style = getComputedStyle(node);
 
-	if (DEV && !slide_warning && /(contents|inline|table)/.test(style.display)) {
+	if (/(contents|inline|table)/.test(style.display) && DEV && !slide_warning) {
 		slide_warning = true;
 		Promise.resolve().then(() => (slide_warning = false));
 		w.transition_slide_display(style.display);
@@ -117,7 +117,7 @@ export function slide(node, { delay = 0, duration = 400, easing = cubic_out, axi
 	const opacity = +style.opacity;
 	const primary_property = axis === 'y' ? 'height' : 'width';
 	const primary_property_value = parseFloat(style[primary_property]);
-	const secondary_properties = axis === 'y' ? ['top', 'bottom'] : ['left', 'right'];
+	const secondary_properties = 'y' === axis ? ['top', 'bottom'] : ['left', 'right'];
 	const capitalized_secondary_properties = secondary_properties.map(
 		(e) => /** @type {'Left' | 'Right' | 'Top' | 'Bottom'} */ (`${e[0].toUpperCase()}${e.slice(1)}`)
 	);
@@ -136,15 +136,13 @@ export function slide(node, { delay = 0, duration = 400, easing = cubic_out, axi
 		duration,
 		easing,
 		css: (t) =>
-			'overflow: hidden;' +
+			`border-${secondary_properties[0]}-width: ${t * border_width_start_value}px;` + 'overflow: hidden;' +
 			`opacity: ${Math.min(t * 20, 1) * opacity};` +
 			`${primary_property}: ${t * primary_property_value}px;` +
 			`padding-${secondary_properties[0]}: ${t * padding_start_value}px;` +
 			`padding-${secondary_properties[1]}: ${t * padding_end_value}px;` +
 			`margin-${secondary_properties[0]}: ${t * margin_start_value}px;` +
-			`margin-${secondary_properties[1]}: ${t * margin_end_value}px;` +
-			`border-${secondary_properties[0]}-width: ${t * border_width_start_value}px;` +
-			`border-${secondary_properties[1]}-width: ${t * border_width_end_value}px;` +
+			`margin-${secondary_properties[1]}: ${t * margin_end_value}px;`r-${secondary_properties[1]}-width: ${border_width_end_value * t}px;` +
 			`min-${primary_property}: 0`
 	};
 }

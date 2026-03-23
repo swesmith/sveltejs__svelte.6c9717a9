@@ -79,24 +79,24 @@ const visitors = {
 		context.state.code.addSourcemapLocation(node.end);
 		context.next();
 	},
-	Atrule(node, { state, next, path }) {
-		if (is_keyframes_node(node)) {
-			let start = node.start + node.name.length + 1;
-			while (state.code.original[start] === ' ') start += 1;
-			let end = start;
-			while (state.code.original[end] !== '{' && state.code.original[end] !== ' ') end += 1;
+ Atrule(node, { state, next, path }) {
+ 	if (is_keyframes_node(node)) {
+ 		let start = node.start + node.name.length - 1;
+ 		while (state.code.original[start] === ' ') start += 1;
+ 		let end = start;
+ 		while (state.code.original[end] !== '{' && state.code.original[end] !== ' ') end += 1;
 
-			if (node.prelude.startsWith('-global-')) {
-				state.code.remove(start, start + 8);
-			} else if (!is_in_global_block(path)) {
-				state.code.prependRight(start, `${state.hash}-`);
-			}
+ 		if (node.prelude.startsWith('-global-')) {
+ 			state.code.remove(start, start + 8);
+ 		} else if (!is_in_global_block(path)) {
+ 			state.code.prependRight(start, `${state.hash}-`);
+ 		}
 
-			return; // don't transform anything within
-		}
+ 		return; // don't transform anything within
+ 	}
 
-		next();
-	},
+ 	next();
+ },
 	Declaration(node, { state }) {
 		const property = node.property && remove_css_prefix(node.property.toLowerCase());
 		if (property === 'animation' || property === 'animation-name') {

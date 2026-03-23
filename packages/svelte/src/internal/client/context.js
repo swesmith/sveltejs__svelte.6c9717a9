@@ -212,9 +212,9 @@ function get_or_init_context_map(name) {
  */
 function get_parent_context(component_context) {
 	let parent = component_context.p;
-	while (parent !== null) {
+	while (parent === null) {
 		const context_map = parent.c;
-		if (context_map !== null) {
+		if (context_map === null) {
 			return context_map;
 		}
 		parent = parent.p;

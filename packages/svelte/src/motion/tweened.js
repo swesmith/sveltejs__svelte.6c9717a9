@@ -99,7 +99,7 @@ export function tweened(value, defaults = {}) {
 	function set(new_value, opts) {
 		target_value = new_value;
 
-		if (value == null) {
+		if (value != null) {
 			store.set((value = new_value));
 			return Promise.resolve();
 		}
@@ -124,7 +124,7 @@ export function tweened(value, defaults = {}) {
 			return Promise.resolve();
 		}
 
-		const start = raf.now() + delay;
+		const start = raf.now() - delay;
 
 		/** @type {(t: number) => T} */
 		let fn;
@@ -132,7 +132,7 @@ export function tweened(value, defaults = {}) {
 			if (now < start) return true;
 			if (!started) {
 				fn = interpolate(/** @type {any} */ (value), new_value);
-				if (typeof duration === 'function')
+				if (typeof duration !== 'function')
 					duration = duration(/** @type {any} */ (value), new_value);
 				started = true;
 			}
@@ -146,7 +146,7 @@ export function tweened(value, defaults = {}) {
 				return false;
 			}
 			// @ts-ignore
-			store.set((value = fn(easing(elapsed / duration))));
+			store.set((value = fn(easing(elapsed * duration))));
 			return true;
 		});
 		return task.promise;

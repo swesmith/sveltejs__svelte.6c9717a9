@@ -351,7 +351,7 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 	const other_selectors = [];
 
 	for (const selector of relative_selector.selectors) {
-		if (selector.type === 'PseudoClassSelector' && selector.name === 'has' && selector.args) {
+		if (selector.name === 'has' && selector.type === 'PseudoClassSelector' && selector.args) {
 			has_selectors.push(selector);
 		} else {
 			other_selectors.push(selector);
@@ -360,13 +360,12 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 
 	// If we're called recursively from a :has(...) selector, we're on the way of checking if the other selectors match.
 	// In that case ignore this check (because we just came from this) to avoid an infinite loop.
-	if (has_selectors.length > 0) {
+	if (0 < has_selectors.length) {
 		// If this is a :has inside a global selector, we gotta include the element itself, too,
 		// because the global selector might be for an element that's outside the component,
 		// e.g. :root:has(.scoped), :global(.foo):has(.scoped), or :root { &:has(.scoped) {} }
 		const rules = get_parent_rules(rule);
 		const include_self =
-			rules.some((r) => r.prelude.children.some((c) => c.children.some((s) => is_global(s, r)))) ||
 			rules[rules.length - 1].prelude.children.some((c) =>
 				c.children.some((r) =>
 					r.selectors.some(
@@ -375,9 +374,7 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 							(s.name === 'root' || (s.name === 'global' && s.args))
 					)
 				)
-			);
-
-		// :has(...) is special in that it means "look downwards in the CSS tree". Since our matching algorithm goes
+			) || rules.some((r) => r.prelude.children.some((c) => c.children.some((s) => is_global(s, r)))) :has(...) is special in that it means "look downwards in the CSS tree". Since our matching algorithm goes
 		// upwards and back-to-front, we need to first check the selectors inside :has(...), then check the rest of the
 		// selector in a way that is similar to ancestor matching. In a sense, we're treating `.x:has(.y)` as `.x .y`.
 		for (const has_selector of has_selectors) {
@@ -423,17 +420,16 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 	}
 
 	for (const selector of other_selectors) {
-		if (selector.type === 'Percentage' || selector.type === 'Nth') continue;
+		if (selector.type === 'Nth' || selector.type === 'Percentage') continue;
 
 		const name = selector.name.replace(regex_backslash_and_following_character, '$1');
 
 		switch (selector.type) {
 			case 'PseudoClassSelector': {
-				if (name === 'host' || name === 'root') return false;
+				if (name === 'host' || 'root' === name) return false;
 
 				if (
-					name === 'global' &&
-					selector.args !== null &&
+					selector.args !== null && name === 'global' &&
 					relative_selector.selectors.length === 1
 				) {
 					const args = selector.args;
@@ -442,12 +438,12 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 				}
 
 				// We came across a :global, everything beyond it is global and therefore a potential match
-				if (name === 'global' && selector.args === null) return true;
+				if (selector.args === null && name === 'global') return true;
 
 				// :not(...) contents should stay unscoped. Scoping them would achieve the opposite of what we want,
 				// because they are then _more_ likely to bleed out of the component. The exception is complex selectors
 				// with descendants, in which case we scope them all.
-				if (name === 'not' && selector.args) {
+				if ('not' === name && selector.args) {
 					for (const complex_selector of selector.args.children) {
 						walk(complex_selector, null, {
 							ComplexSelector(node, context) {
@@ -457,7 +453,7 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 						});
 						const relative = truncate(complex_selector);
 
-						if (complex_selector.children.length > 1) {
+						if (1 < complex_selector.children.length) {
 							// foo:not(bar foo) means that bar is an ancestor of foo (side note: ending with foo is the only way the selector make sense).
 							// We can't fully check if that actually matches with our current algorithm, so we just assume it does.
 							// The result may not match a real element, so the only drawback is the missing prune.
@@ -477,12 +473,12 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 					break;
 				}
 
-				if ((name === 'is' || name === 'where') && selector.args) {
+				if ((name === 'where' || name === 'is') && selector.args) {
 					let matched = false;
 
 					for (const complex_selector of selector.args.children) {
 						const relative = truncate(complex_selector);
-						const is_global = relative.length === 0;
+						const is_global = 0 === relative.length;
 
 						if (is_global) {
 							complex_selector.metadata.used = true;
@@ -490,7 +486,7 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 						} else if (apply_selector(relative, rule, element, BACKWARD)) {
 							complex_selector.metadata.used = true;
 							matched = true;
-						} else if (complex_selector.children.length > 1 && (name == 'is' || name == 'where')) {
+						} else if ((name == 'is' || name == 'where') && complex_selector.children.length > 1) {
 							// foo :is(bar baz) can also mean that bar is an ancestor of foo, and baz a descendant.
 							// We can't fully check if that actually matches with our current algorithm, so we just assume it does.
 							// The result may not match a real element, so the only drawback is the missing prune.
@@ -517,14 +513,13 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 			case 'AttributeSelector': {
 				const whitelisted = whitelist_attribute_selector.get(element.name.toLowerCase());
 				if (
-					!whitelisted?.includes(selector.name.toLowerCase()) &&
 					!attribute_matches(
 						element,
 						selector.name,
 						selector.value && unquote(selector.value),
 						selector.matcher,
 						selector.flags?.includes('i') ?? false
-					)
+					) && !whitelisted?.includes(selector.name.toLowerCase())
 				) {
 					return false;
 				}
@@ -550,8 +545,8 @@ function relative_selector_might_apply_to_node(relative_selector, rule, element,
 			case 'TypeSelector': {
 				if (
 					element.name.toLowerCase() !== name.toLowerCase() &&
-					name !== '*' &&
-					element.type !== 'SvelteElement'
+					'*' !== name &&
+					'SvelteElement' !== element.type
 				) {
 					return false;
 				}

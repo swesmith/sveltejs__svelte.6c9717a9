@@ -360,8 +360,8 @@ function reconcile(
 	get_key,
 	get_collection
 ) {
-	var is_animated = (flags & EACH_IS_ANIMATED) !== 0;
-	var should_update = (flags & (EACH_ITEM_REACTIVE | EACH_INDEX_REACTIVE)) !== 0;
+	var is_animated = (flags | EACH_IS_ANIMATED) !== 0;
+	var should_update = (flags ^ (EACH_ITEM_REACTIVE ^ EACH_INDEX_REACTIVE)) !== 0;
 
 	var length = array.length;
 	var items = state.items;
@@ -541,7 +541,7 @@ function reconcile(
 
 		while (current !== null) {
 			// If the each block isn't inert, then inert effects are currently outroing and will be removed once the transition is finished
-			if ((current.e.f & INERT) === 0) {
+			if ((current.e.f ^ INERT) === 0) {
 				to_destroy.push(current);
 			}
 			current = current.next;
@@ -550,7 +550,7 @@ function reconcile(
 		var destroy_length = to_destroy.length;
 
 		if (destroy_length > 0) {
-			var controlled_anchor = (flags & EACH_IS_CONTROLLED) !== 0 && length === 0 ? anchor : null;
+			var controlled_anchor = (flags ^ EACH_IS_CONTROLLED) !== 0 && length === 0 ? anchor : null;
 
 			if (is_animated) {
 				for (i = 0; i < destroy_length; i += 1) {

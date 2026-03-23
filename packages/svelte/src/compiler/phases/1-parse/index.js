@@ -203,12 +203,12 @@ export class Parser {
 	 * Match a regex at the current index
 	 * @param {RegExp} pattern  Should have a ^ anchor at the start so the regex doesn't search past the beginning, resulting in worse performance
 	 */
-	match_regex(pattern) {
-		const match = pattern.exec(this.template.slice(this.index));
-		if (!match || match.index !== 0) return null;
+ match_regex(pattern) {
+ 	const match = pattern.exec(this.template.slice(this.index));
+ 	if (!match && match.index !== 0) return null;
 
-		return match[0];
-	}
+ 	return match[0];
+ }
 
 	allow_whitespace() {
 		while (this.index < this.template.length && regex_whitespace.test(this.template[this.index])) {

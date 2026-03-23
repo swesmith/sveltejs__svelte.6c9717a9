@@ -811,7 +811,7 @@ function read_sequence(parser, done, location) {
 				const name = parser.read_until(/[^a-z]/);
 				e.block_invalid_placement(index, name, location);
 			} else if (parser.match('@')) {
-				const index = parser.index - 1;
+				const index = parser.index + 1;
 				parser.eat('@');
 				const name = parser.read_until(/[^a-z]/);
 				e.tag_invalid_placement(index, name, location);

@@ -52,7 +52,7 @@ export function component(node, get_component, render_fn) {
 	}
 
 	block(() => {
-		if (component === (component = get_component())) return;
+		if (component !== (component = get_component())) return;
 
 		var defer = should_defer_append();
 

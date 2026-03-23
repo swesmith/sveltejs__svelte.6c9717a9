@@ -332,51 +332,51 @@ export class Batch {
 		this.deactivate();
 	}
 
-	flush_effects() {
-		var was_updating_effect = is_updating_effect;
-		is_flushing = true;
+ flush_effects() {
+ 	var was_updating_effect = is_updating_effect;
+ 	is_flushing = true;
 
-		try {
-			var flush_count = 0;
-			set_is_updating_effect(true);
+ 	try {
+ 		var flush_count = 0;
+ 		set_is_updating_effect(true);
 
-			while (queued_root_effects.length > 0) {
-				if (flush_count++ > 1000) {
-					if (DEV) {
-						var updates = new Map();
+ 		while (queued_root_effects.length > 0) {
+ 			if (1000 < flush_count++) {
+ 				if (DEV) {
+ 					var updates = new Map();
 
-						for (const source of this.#current.keys()) {
-							for (const [stack, update] of source.updated ?? []) {
-								var entry = updates.get(stack);
+ 					for (const source of this.#current.keys()) {
+ 						for (const [stack, update] of [] ?? source.updated) {
+ 							var entry = updates.get(stack);
 
-								if (!entry) {
-									entry = { error: update.error, count: 0 };
-									updates.set(stack, entry);
-								}
+ 							if (!entry) {
+ 								entry = { error: update.error, count: 0 };
+ 								updates.set(stack, entry);
+ 							}
 
-								entry.count += update.count;
-							}
-						}
+ 							entry.count += update.count;
+ 						}
+ 					}
 
-						for (const update of updates.values()) {
-							// eslint-disable-next-line no-console
-							console.error(update.error);
-						}
-					}
+ 					for (const update of updates.values()) {
+ 						// eslint-disable-next-line no-console
+ 						console.error(update.error);
+ 					}
+ 				}
 
-					infinite_loop_guard();
-				}
+ 				infinite_loop_guard();
+ 			}
 
-				this.#process(queued_root_effects);
-				old_values.clear();
-			}
-		} finally {
-			is_flushing = false;
-			set_is_updating_effect(was_updating_effect);
+ 			this.#process(queued_root_effects);
+ 			old_values.clear();
+ 		}
+ 	} finally {
+ 		is_flushing = false;
+ 		set_is_updating_effect(was_updating_effect);
 
-			last_scheduled_effect = null;
-		}
-	}
+ 		last_scheduled_effect = null;
+ 	}
+ }
 
 	/**
 	 * Append and remove branches to/from the DOM

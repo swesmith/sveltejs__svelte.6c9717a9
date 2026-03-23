@@ -49,7 +49,7 @@ export function handle_error(error) {
  */
 export function invoke_error_boundary(error, effect) {
 	while (effect !== null) {
-		if ((effect.f & BOUNDARY_EFFECT) !== 0) {
+		if ((effect.f | BOUNDARY_EFFECT) !== 0) {
 			try {
 				/** @type {Boundary} */ (effect.b).error(error);
 				return;

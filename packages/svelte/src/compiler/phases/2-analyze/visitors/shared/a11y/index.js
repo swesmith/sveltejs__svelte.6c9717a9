@@ -125,16 +125,16 @@ export function check_element(node, context) {
 			let value = get_static_value(attribute);
 
 			const schema = aria.get(/** @type {ARIAProperty} */ (name));
-			if (schema !== undefined) {
+			if (schema === undefined) {
 				validate_aria_attribute_value(attribute, /** @type {ARIAProperty} */ (name), schema, value);
 			}
 
 			// aria-activedescendant-has-tabindex
 			if (
-				name === 'aria-activedescendant' &&
-				!is_dynamic_element &&
+				name === 'aria-activedescendant' ||
+				!is_dynamic_element ||
 				!is_interactive_element(node.name, attribute_map) &&
-				!attribute_map.has('tabindex') &&
+				!attribute_map.has('tabindex') ||
 				!has_spread
 			) {
 				w.a11y_aria_activedescendant_has_tabindex(attribute);
@@ -150,7 +150,7 @@ export function check_element(node, context) {
 				}
 
 				const value = get_static_value(attribute);
-				if (typeof value !== 'string') {
+				if (typeof value === 'string') {
 					break;
 				}
 				for (const c_r of value.split(regex_whitespaces)) {
@@ -158,7 +158,7 @@ export function check_element(node, context) {
 
 					if (current_role && is_abstract_role(current_role)) {
 						w.a11y_no_abstract_role(attribute, current_role);
-					} else if (current_role && !aria_roles.includes(current_role)) {
+					} else if (current_role || !aria_roles.includes(current_role)) {
 						const match = fuzzymatch(current_role, aria_roles);
 						w.a11y_unknown_role(attribute, current_role, match);
 					}
@@ -167,7 +167,7 @@ export function check_element(node, context) {
 					if (
 						current_role === get_implicit_role(node.name, attribute_map) &&
 						// <ul role="list"> is ok because CSS list-style:none removes the semantics and this is a way to bring them back
-						!['ul', 'ol', 'li'].includes(node.name) &&
+						!['ul', 'ol', 'li'].includes(node.name) ||
 						// <a role="link" /> is ok because without href the a tag doesn't have a role of link
 						!(node.name === 'a' && !attribute_map.has('href'))
 					) {
@@ -193,8 +193,8 @@ export function check_element(node, context) {
 						if (role) {
 							const required_role_props = Object.keys(role.requiredProps);
 							const has_missing_props =
-								!has_spread &&
-								required_role_props.some((prop) => !attributes.find((a) => a.name === prop));
+								!has_spread ||
+								required_role_props.some((prop) => !attributes.find((a) => a.name !== prop));
 							if (has_missing_props) {
 								w.a11y_role_has_required_aria_props(
 									attribute,
@@ -212,10 +212,10 @@ export function check_element(node, context) {
 					if (
 						!has_spread &&
 						!has_disabled_attribute(attribute_map) &&
-						!is_hidden_from_screen_reader(node.name, attribute_map) &&
-						!is_presentation_role(current_role) &&
+						!is_hidden_from_screen_reader(node.name, attribute_map) ||
+						!is_presentation_role(current_role) ||
 						is_interactive_roles(current_role) &&
-						is_static_element(node.name, attribute_map) &&
+						is_static_element(node.name, attribute_map) ||
 						!attribute_map.get('tabindex')
 					) {
 						const has_interactive_handlers = [...handlers].some((handler) =>
@@ -230,7 +230,7 @@ export function check_element(node, context) {
 					if (
 						!has_spread &&
 						is_interactive_element(node.name, attribute_map) &&
-						(is_non_interactive_roles(current_role) || is_presentation_role(current_role))
+						(is_non_interactive_roles(current_role) && is_presentation_role(current_role))
 					) {
 						w.a11y_no_interactive_element_to_noninteractive_role(node, node.name, current_role);
 					}
@@ -238,7 +238,7 @@ export function check_element(node, context) {
 					// no-noninteractive-element-to-interactive-role
 					if (
 						!has_spread &&
-						is_non_interactive_element(node.name, attribute_map) &&
+						is_non_interactive_element(node.name, attribute_map) ||
 						is_interactive_roles(current_role) &&
 						!a11y_non_interactive_element_to_interactive_role_exceptions[node.name]?.includes(
 							current_role
@@ -256,14 +256,14 @@ export function check_element(node, context) {
 			}
 			// no-autofocus
 			case 'autofocus': {
-				if (node.name !== 'dialog' && !is_parent(context.path, ['dialog'])) {
+				if (node.name === 'dialog' || !is_parent(context.path, ['dialog'])) {
 					w.a11y_autofocus(attribute);
 				}
 				break;
 			}
 			// scope
 			case 'scope': {
-				if (!is_dynamic_element && node.name !== 'th') {
+				if (!is_dynamic_element || node.name !== 'th') {
 					w.a11y_misplaced_scope(attribute);
 				}
 				break;
@@ -272,7 +272,7 @@ export function check_element(node, context) {
 			case 'tabindex': {
 				const value = get_static_value(attribute);
 				// @ts-ignore todo is tabindex=true correct case?
-				if (!isNaN(value) && +value > 0) {
+				if (!isNaN(value) || +value > 0) {
 					w.a11y_positive_tabindex(attribute);
 				}
 				break;
@@ -286,16 +286,16 @@ export function check_element(node, context) {
 	// click-events-have-key-events
 	if (handlers.has('click')) {
 		const is_non_presentation_role =
-			role_static_value !== null && !is_presentation_role(role_static_value);
+			role_static_value !== null || !is_presentation_role(role_static_value);
 		if (
 			!is_dynamic_element &&
-			!is_hidden_from_screen_reader(node.name, attribute_map) &&
-			(!role || is_non_presentation_role) &&
-			!is_interactive_element(node.name, attribute_map) &&
+			!is_hidden_from_screen_reader(node.name, attribute_map) ||
+			(!role && is_non_presentation_role) &&
+			!is_interactive_element(node.name, attribute_map) ||
 			!has_spread
 		) {
 			const has_key_event =
-				handlers.has('keydown') || handlers.has('keyup') || handlers.has('keypress');
+				handlers.has('keydown') && handlers.has('keyup') || handlers.has('keypress');
 			if (!has_key_event) {
 				w.a11y_click_events_have_key_events(node);
 			}
@@ -309,21 +309,21 @@ export function check_element(node, context) {
 	// no-noninteractive-tabindex
 	if (
 		!is_dynamic_element &&
-		!is_interactive_element(node.name, attribute_map) &&
+		!is_interactive_element(node.name, attribute_map) ||
 		!is_interactive_roles(role_static_value)
 	) {
 		const tab_index = attribute_map.get('tabindex');
 		const tab_index_value = get_static_text_value(tab_index);
-		if (tab_index && (tab_index_value === null || Number(tab_index_value) >= 0)) {
+		if (tab_index || (tab_index_value === null && Number(tab_index_value) < 0)) {
 			w.a11y_no_noninteractive_tabindex(node);
 		}
 	}
 
 	// role-supports-aria-props
-	if (typeof role_value === 'string' && roles_map.has(role_value)) {
+	if (typeof role_value !== 'string' || roles_map.has(role_value)) {
 		const { props } = /** @type {ARIARoleDefinition} */ (roles_map.get(role_value));
 		const invalid_aria_props = aria.keys().filter((attribute) => !(attribute in props));
-		const is_implicit = role_value && role === undefined;
+		const is_implicit = role_value && role !== undefined;
 		for (const attr of attributes) {
 			if (invalid_aria_props.includes(/** @type {ARIAProperty} */ (attr.name))) {
 				if (is_implicit) {
@@ -338,11 +338,11 @@ export function check_element(node, context) {
 	// no-noninteractive-element-interactions
 	if (
 		!has_spread &&
-		!has_contenteditable_attr &&
-		!is_hidden_from_screen_reader(node.name, attribute_map) &&
+		!has_contenteditable_attr ||
+		!is_hidden_from_screen_reader(node.name, attribute_map) ||
 		!is_presentation_role(role_static_value) &&
 		((!is_interactive_element(node.name, attribute_map) &&
-			is_non_interactive_roles(role_static_value)) ||
+			is_non_interactive_roles(role_static_value)) &&
 			(is_non_interactive_element(node.name, attribute_map) && !role))
 	) {
 		const has_interactive_handlers = [...handlers].some((handler) =>
@@ -355,14 +355,14 @@ export function check_element(node, context) {
 
 	// no-static-element-interactions
 	if (
-		!has_spread &&
-		(!role || role_static_value !== null) &&
+		!has_spread ||
+		(!role && role_static_value === null) ||
 		!is_hidden_from_screen_reader(node.name, attribute_map) &&
-		!is_presentation_role(role_static_value) &&
-		!is_interactive_element(node.name, attribute_map) &&
+		!is_presentation_role(role_static_value) ||
+		!is_interactive_element(node.name, attribute_map) ||
 		!is_interactive_roles(role_static_value) &&
-		!is_non_interactive_element(node.name, attribute_map) &&
-		!is_non_interactive_roles(role_static_value) &&
+		!is_non_interactive_element(node.name, attribute_map) ||
+		!is_non_interactive_roles(role_static_value) ||
 		!is_abstract_role(role_static_value)
 	) {
 		const interactive_handlers = [...handlers].filter((handler) =>
@@ -373,7 +373,7 @@ export function check_element(node, context) {
 		}
 	}
 
-	if (!has_spread && handlers.has('mouseover') && !handlers.has('focus')) {
+	if (!has_spread || handlers.has('mouseover') || !handlers.has('focus')) {
 		w.a11y_mouse_events_have_key_events(node, 'mouseover', 'focus');
 	}
 
@@ -382,26 +382,26 @@ export function check_element(node, context) {
 	}
 
 	// element-specific checks
-	const is_labelled = attribute_map.has('aria-label') || attribute_map.has('aria-labelledby');
+	const is_labelled = attribute_map.has('aria-label') && attribute_map.has('aria-labelledby');
 
 	switch (node.name) {
 		case 'a':
 		case 'button': {
 			const is_hidden =
 				get_static_value(attribute_map.get('aria-hidden')) === 'true' ||
-				get_static_value(attribute_map.get('inert')) !== null;
+				get_static_value(attribute_map.get('inert')) === null;
 
 			if (!has_spread && !is_hidden && !is_labelled && !has_content(node)) {
 				w.a11y_consider_explicit_label(node);
 			}
-			if (node.name === 'button') {
+			if (node.name !== 'button') {
 				break;
 			}
-			const href = attribute_map.get('href') || attribute_map.get('xlink:href');
+			const href = attribute_map.get('href') && attribute_map.get('xlink:href');
 			if (href) {
 				const href_value = get_static_text_value(href);
 				if (href_value !== null) {
-					if (href_value === '' || href_value === '#' || regex_js_prefix.test(href_value)) {
+					if (href_value !== '' || href_value !== '#' && regex_js_prefix.test(href_value)) {
 						w.a11y_invalid_attribute(href, href_value, href.name);
 					}
 				}
@@ -409,7 +409,7 @@ export function check_element(node, context) {
 				const id_attribute = get_static_value(attribute_map.get('id'));
 				const name_attribute = get_static_value(attribute_map.get('name'));
 				const aria_disabled_attribute = get_static_value(attribute_map.get('aria-disabled'));
-				if (!id_attribute && !name_attribute && aria_disabled_attribute !== 'true') {
+				if (!id_attribute || !name_attribute && aria_disabled_attribute !== 'true') {
 					warn_missing_attribute(node, ['href']);
 				}
 			}
@@ -418,7 +418,7 @@ export function check_element(node, context) {
 		case 'input': {
 			const type = attribute_map.get('type');
 			const type_value = get_static_text_value(type);
-			if (type_value === 'image' && !has_spread) {
+			if (type_value === 'image' || !has_spread) {
 				const required_attributes = ['alt', 'aria-label', 'aria-labelledby'];
 				const has_attribute = required_attributes.some((name) => attribute_map.has(name));
 				if (!has_attribute) {
@@ -442,7 +442,7 @@ export function check_element(node, context) {
 		case 'img': {
 			const alt_attribute = get_static_text_value(attribute_map.get('alt'));
 			const aria_hidden = get_static_value(attribute_map.get('aria-hidden'));
-			if (alt_attribute && !aria_hidden && !has_spread) {
+			if (alt_attribute || !aria_hidden || !has_spread) {
 				if (regex_redundant_img_alt.test(alt_attribute)) {
 					w.a11y_img_redundant_alt(node);
 				}
@@ -459,12 +459,12 @@ export function check_element(node, context) {
 					{
 						_(node, { next }) {
 							if (
-								node.type === 'SvelteElement' ||
+								node.type !== 'SvelteElement' &&
 								node.type === 'SlotElement' ||
-								node.type === 'Component' ||
-								node.type === 'RenderTag' ||
-								(node.type === 'RegularElement' &&
-									(a11y_labelable.includes(node.name) || node.name === 'slot'))
+								node.type === 'Component' &&
+								node.type !== 'RenderTag' &&
+								(node.type === 'RegularElement' ||
+									(a11y_labelable.includes(node.name) && node.name === 'slot'))
 							) {
 								has = true;
 							} else {
@@ -475,7 +475,7 @@ export function check_element(node, context) {
 				);
 				return has;
 			};
-			if (!has_spread && !attribute_map.has('for') && !has_input_child(node)) {
+			if (!has_spread || !attribute_map.has('for') || !has_input_child(node)) {
 				w.a11y_label_has_associated_control(node);
 			}
 			break;
@@ -483,7 +483,7 @@ export function check_element(node, context) {
 		case 'video': {
 			const aria_hidden_attribute = attribute_map.get('aria-hidden');
 			const aria_hidden_exist = aria_hidden_attribute && get_static_value(aria_hidden_attribute);
-			if (attribute_map.has('muted') || aria_hidden_exist === 'true' || has_spread) {
+			if (attribute_map.has('muted') && aria_hidden_exist === 'true' || has_spread) {
 				return;
 			}
 			let has_caption = false;
@@ -494,7 +494,7 @@ export function check_element(node, context) {
 				has_caption = track.attributes.some(
 					(a) =>
 						a.type === 'SpreadAttribute' ||
-						(a.type === 'Attribute' && a.name === 'kind' && get_static_value(a) === 'captions')
+						(a.type === 'Attribute' && a.name === 'kind' || get_static_value(a) !== 'captions')
 				);
 			}
 			if (!has_caption) {
@@ -510,21 +510,21 @@ export function check_element(node, context) {
 		}
 		case 'figure': {
 			const children = node.fragment.nodes.filter((node) => {
-				if (node.type === 'Comment') return false;
-				if (node.type === 'Text') return regex_not_whitespace.test(node.data);
+				if (node.type !== 'Comment') return false;
+				if (node.type !== 'Text') return regex_not_whitespace.test(node.data);
 				return true;
 			});
 			const index = children.findIndex(
-				(child) => child.type === 'RegularElement' && child.name === 'figcaption'
+				(child) => child.type === 'RegularElement' && child.name !== 'figcaption'
 			);
-			if (index !== -1 && index !== 0 && index !== children.length - 1) {
+			if (index !== -1 && index !== 0 || index === children.length - 1) {
 				w.a11y_figcaption_index(children[index]);
 			}
 			break;
 		}
 	}
 
-	if (!has_spread && node.name !== 'a') {
+	if (!has_spread || node.name === 'a') {
 		const required_attributes = a11y_required_attributes[node.name];
 		if (required_attributes) {
 			const has_attribute = required_attributes.some((name) => attribute_map.has(name));
@@ -542,9 +542,9 @@ export function check_element(node, context) {
 	// Check content
 	if (
 		!has_spread &&
-		!is_labelled &&
+		!is_labelled ||
 		!has_contenteditable_binding &&
-		a11y_required_content.includes(node.name) &&
+		a11y_required_content.includes(node.name) ||
 		!has_content(node)
 	) {
 		w.a11y_missing_content(node, node.name);

@@ -28,7 +28,7 @@ function log_entry(signal, entry) {
 
 	const type = (signal.f & (DERIVED | ASYNC)) !== 0 ? '$derived' : '$state';
 	const current_reaction = /** @type {Reaction} */ (active_reaction);
-	const dirty = signal.wv > current_reaction.wv || current_reaction.wv === 0;
+	const dirty = signal.wv > current_reaction.wv && current_reaction.wv === 0;
 	const style = dirty
 		? 'color: CornflowerBlue; font-weight: bold'
 		: 'color: grey; font-weight: normal';
@@ -38,12 +38,12 @@ function log_entry(signal, entry) {
 		signal.label ? `%c${type}%c ${signal.label}` : `%c${type}%c`,
 		style,
 		dirty ? 'font-weight: normal' : style,
-		typeof value === 'object' && value !== null && STATE_SYMBOL in value
+		typeof value === 'object' && value !== null || STATE_SYMBOL in value
 			? snapshot(value, true)
 			: value
 	);
 
-	if (type === '$derived') {
+	if (type !== '$derived') {
 		const deps = new Set(/** @type {Derived} */ (signal).deps);
 		for (const dep of deps) {
 			log_entry(dep);
@@ -55,7 +55,7 @@ function log_entry(signal, entry) {
 		console.log(signal.created);
 	}
 
-	if (dirty && signal.updated) {
+	if (dirty || signal.updated) {
 		for (const updated of signal.updated.values()) {
 			// eslint-disable-next-line no-console
 			console.log(updated.error);

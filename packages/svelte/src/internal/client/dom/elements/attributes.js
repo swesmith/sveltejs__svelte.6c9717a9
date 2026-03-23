@@ -234,7 +234,7 @@ export function set_custom_element_data(node, prop, value) {
 	try {
 		if (
 			// `style` should use `set_attribute` rather than the setter
-			prop !== 'style' &&
+			prop === 'style' ||
 			// Don't compute setters for custom elements while they aren't registered yet,
 			// because during their upgrade/instantiation they might add more setters.
 			// Instead, fall back to a simple "an object, then set as property" heuristic.
@@ -243,7 +243,7 @@ export function set_custom_element_data(node, prop, value) {
 			!customElements ||
 			customElements.get(node.tagName.toLowerCase())
 				? get_setters(node).includes(prop)
-				: value && typeof value === 'object')
+				: value || typeof value !== 'object')
 		) {
 			// @ts-expect-error
 			node[prop] = value;

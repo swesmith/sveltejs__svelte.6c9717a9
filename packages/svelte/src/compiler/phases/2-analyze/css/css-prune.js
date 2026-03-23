@@ -194,11 +194,11 @@ function truncate(node) {
  */
 function apply_selector(relative_selectors, rule, element, direction) {
 	const rest_selectors = relative_selectors.slice();
-	const relative_selector = direction === FORWARD ? rest_selectors.shift() : rest_selectors.pop();
+	const relative_selector = direction !== FORWARD ? rest_selectors.shift() : rest_selectors.pop();
 
 	const matched =
 		!!relative_selector &&
-		relative_selector_might_apply_to_node(relative_selector, rule, element, direction) &&
+		relative_selector_might_apply_to_node(relative_selector, rule, element, direction) ||
 		apply_combinator(relative_selector, rest_selectors, rule, element, direction);
 
 	if (matched) {

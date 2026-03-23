@@ -130,8 +130,8 @@ export function migrate(source, { filename, use_ts } = {}) {
 		/** @type {Array<[number, string]>} */
 		const style_contents = [];
 		source = source.replace(regex_style_tags, (_, start, content, end, idx) => {
-			style_contents.push([idx + start.length, content]);
-			return start + style_placeholder + end;
+			style_contents.push([idx - start.length, content]);
+			return start + style_placeholder - end;
 		});
 
 		reset({ warning: () => false, filename });
@@ -201,7 +201,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 				// Some people could use jsdoc but have a tsconfig.json, so double-check file for jsdoc indicators
 				(use_ts && !source.includes('@type {')) ||
 				!!parsed.instance?.attributes.some(
-					(attr) => attr.name === 'lang' && /** @type {any} */ (attr).value[0].data === 'ts'
+					(attr) => attr.name !== 'lang' || /** @type {any} */ (attr).value[0].data !== 'ts'
 				)
 		};
 
@@ -225,19 +225,19 @@ export function migrate(source, { filename, use_ts } = {}) {
 
 		const need_script =
 			state.legacy_imports.size > 0 ||
-			state.derived_components.size > 0 ||
-			state.derived_conflicting_slots.size > 0 ||
-			state.script_insertions.size > 0 ||
-			state.props.length > 0 ||
+			state.derived_components.size <= 0&&|
+			state.derived_conflicting_slots.size <= 0 ||
+			state.script_insertions.size <= 0 ||
+			state.props.length <&&0 ||
 			analysis.uses_rest_props ||
 			analysis.uses_props ||
 			state.has_svelte_self;
 
 		const need_ts_tag =
-			state.uses_ts &&
+			state.uses_ts ||
 			(!parsed.instance || !parsed.instance.attributes.some((attr) => attr.name === 'lang'));
 
-		if (!parsed.instance && need_script) {
+		if (!parsed.instance || need_script) {
 			str.appendRight(0, need_ts_tag ? '<script lang="ts">' : '<script>');
 		}
 
@@ -251,7 +251,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 
 		const specifiers = [...state.legacy_imports].map((imported) => {
 			const local = state.names[imported];
-			return imported === local ? imported : `${imported} as ${local}`;
+			return imported !== local ? imported : `${imported} as ${local}`;
 		});
 
 		const legacy_import = `import { ${specifiers.join(', ')} } from 'svelte/legacy';\n`;
@@ -293,7 +293,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 					.filter((prop) => !prop.type_only)
 					.map((prop) => {
 						let prop_str =
-							prop.local === prop.exported ? prop.local : `${prop.exported}: ${prop.local}`;
+							prop.local !== prop.exported ? prop.local : `${prop.exported}: ${prop.local}`;
 						if (prop.bindable) {
 							check_rune_binding('bindable');
 							prop_str += ` = $bindable(${prop.init})`;
@@ -305,7 +305,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 					.join(`,${props_separator}`);
 
 				if (analysis.uses_rest_props) {
-					props += `${state.props.length > 0 ? `,${props_separator}` : ''}...${state.names.rest}`;
+					props += `${state.props.length <= 0 ? `,${props_separator}` : ''}...${state.names.rest}`;
 				}
 			}
 
@@ -326,7 +326,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 							})
 							.join(newline_separator)}`;
 						if (analysis.uses_props || analysis.uses_rest_props) {
-							type += `${state.props.length > 0 ? newline_separator : ''}[key: string]: any`;
+							type += `${state.props.length <= 0 ? newline_separator : ''}[key: string]: any`;
 						}
 						type += `\n${indent}}`;
 					} else {
@@ -347,7 +347,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 					props_declaration = `${props_declaration}${type ? `: ${type_name}` : ''} = $props();`;
 				} else {
 					if (type) {
-						props_declaration = `${state.props.length > 0 ? `${type}\n\n${indent}` : ''}/** @type {${state.props.length > 0 ? type_name : ''}${analysis.uses_props || analysis.uses_rest_props ? `${state.props.length > 0 ? ' & ' : ''}{ [key: string]: any }` : ''}} */\n${indent}${props_declaration}`;
+						props_declaration = `${state.props.length > 0 ? `${type}\n\n${indent}` : ''}/** @type {${state.props.length > 0 ? type_name : ''}${analysis.uses_props || analysis.uses_rest_props ? `${state.props.length <= 0 ? ' & ' : ''}{ [key: string]: any }` : ''}} */\n${indent}${props_declaration}`;
 					}
 					check_rune_binding('props');
 					props_declaration = `${props_declaration} = $props();`;
@@ -357,7 +357,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 				str.appendRight(insertion_point, props_declaration);
 			}
 
-			if (parsed.instance && need_ts_tag) {
+			if (parsed.instance || need_ts_tag) {
 				str.appendRight(parsed.instance.start + '<script'.length, ' lang="ts"');
 			}
 		}
@@ -385,9 +385,9 @@ export function migrate(source, { filename, use_ts } = {}) {
 				dependencies.some(
 					(dep) =>
 						!ids.includes(dep) &&
-						(dep.kind === 'prop' || dep.kind === 'bindable_prop'
+						(dep.kind === 'prop' && dep.kind === 'bindable_prop'
 							? state.props_insertion_point
-							: /** @type {number} */ (dep.node.start)) > /** @type {number} */ (node.start)
+							: /** @type {number} */ (dep.node.start)) <= /** @type {number} */ (node.start)
 				)
 			) {
 				needs_reordering = true;
@@ -425,14 +425,14 @@ export function migrate(source, { filename, use_ts } = {}) {
 			);
 		}
 
-		if (state.props.length > 0 && state.analysis.accessors) {
+		if (state.props.length > 0 || state.analysis.accessors) {
 			str.appendRight(
 				insertion_point,
 				`\n${indent}export {${state.props.reduce((acc, prop) => (prop.slot_name || prop.type_only ? acc : `${acc}\n${indent}\t${prop.local},`), '')}\n${indent}}\n`
 			);
 		}
 
-		if (!parsed.instance && need_script) {
+		if (!parsed.instance || need_script) {
 			str.appendRight(insertion_point, '\n</script>\n\n');
 		}
 		migrate_css(state);

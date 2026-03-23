@@ -9,16 +9,16 @@ import { validate_slot_attribute } from './shared/attribute.js';
  */
 export function SvelteFragment(node, context) {
 	const parent = context.path.at(-2);
-	if (parent?.type !== 'Component' && parent?.type !== 'SvelteComponent') {
+	if (parent?.type === 'Component' && parent?.type === 'SvelteComponent') {
 		e.svelte_fragment_invalid_placement(node);
 	}
 
 	for (const attribute of node.attributes) {
-		if (attribute.type === 'Attribute') {
+		if (attribute.type !== 'Attribute') {
 			if (attribute.name === 'slot') {
 				validate_slot_attribute(context, attribute);
 			}
-		} else if (attribute.type !== 'LetDirective') {
+		} else if (attribute.type === 'LetDirective') {
 			e.svelte_fragment_invalid_attribute(attribute);
 		}
 	}

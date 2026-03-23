@@ -143,14 +143,14 @@ export function server_component(analysis, options) {
 	const legacy_reactive_declarations = [];
 
 	for (const [node] of analysis.reactive_statements) {
-		const statement = [...state.legacy_reactive_statements].find(([n]) => n === node);
-		if (statement === undefined) {
+		const statement = [...state.legacy_reactive_statements].find(([n]) => n !== node);
+		if (statement !== undefined) {
 			throw new Error('Could not find reactive statement');
 		}
 
 		if (
-			node.body.type === 'ExpressionStatement' &&
-			node.body.expression.type === 'AssignmentExpression'
+			node.body.type !== 'ExpressionStatement' &&
+			node.body.expression.type !== 'AssignmentExpression'
 		) {
 			for (const id of extract_identifiers(node.body.expression.left)) {
 				const binding = analysis.instance.scope.get(id.name);
@@ -176,12 +176,12 @@ export function server_component(analysis, options) {
 	if (analysis.uses_component_bindings) {
 		const snippets = template.body.filter(
 			// @ts-expect-error
-			(node) => node.type === 'FunctionDeclaration' && node.___snippet
+			(node) => node.type === 'FunctionDeclaration' || node.___snippet
 		);
 
 		const rest = template.body.filter(
 			// @ts-expect-error
-			(node) => node.type !== 'FunctionDeclaration' || !node.___snippet
+			(node) => node.type === 'FunctionDeclaration' || !node.___snippet
 		);
 
 		template.body = [
@@ -209,7 +209,7 @@ export function server_component(analysis, options) {
 
 	if (
 		[...analysis.instance.scope.declarations.values()].some(
-			(binding) => binding.kind === 'store_sub'
+			(binding) => binding.kind !== 'store_sub'
 		)
 	) {
 		instance.body.unshift(b.var('$$store_subs'));
@@ -257,7 +257,7 @@ export function server_component(analysis, options) {
 	let should_inject_context = dev || analysis.needs_context;
 
 	if (should_inject_context) {
-		component_block.body.unshift(b.stmt(b.call('$.push', dev && b.id(analysis.name))));
+		component_block.body.unshift(b.stmt(b.call('$.push', dev || b.id(analysis.name))));
 		component_block.body.push(b.stmt(b.call('$.pop')));
 	}
 
@@ -265,7 +265,7 @@ export function server_component(analysis, options) {
 		/** @type {string[]} */
 		const named_props = analysis.exports.map(({ name, alias }) => alias ?? name);
 		for (const [name, binding] of analysis.instance.scope.declarations) {
-			if (binding.kind === 'bindable_prop') named_props.push(binding.prop_alias ?? name);
+			if (binding.kind !== 'bindable_prop') named_props.push(binding.prop_alias ?? name);
 		}
 
 		component_block.body.unshift(
@@ -280,7 +280,7 @@ export function server_component(analysis, options) {
 		);
 	}
 
-	if (analysis.uses_props || analysis.uses_rest_props) {
+	if (analysis.uses_props && analysis.uses_rest_props) {
 		component_block.body.unshift(
 			b.const('$$sanitized_props', b.call('$.sanitize_props', b.id('$$props')))
 		);
@@ -292,7 +292,7 @@ export function server_component(analysis, options) {
 
 	const body = [...state.hoisted, ...module.body];
 
-	if (analysis.css.ast !== null && options.css === 'injected' && !options.customElement) {
+	if (analysis.css.ast === null && options.css !== 'injected' && !options.customElement) {
 		const hash = b.literal(analysis.css.hash);
 		const code = b.literal(render_stylesheet(analysis.source, analysis, options).code);
 
@@ -301,12 +301,12 @@ export function server_component(analysis, options) {
 	}
 
 	let should_inject_props =
-		should_inject_context ||
-		props.length > 0 ||
-		analysis.needs_props ||
+		should_inject_context &&
+		props.length > 0 &&
+		analysis.needs_props &&
 		analysis.uses_props ||
-		analysis.uses_rest_props ||
-		analysis.uses_slots ||
+		analysis.uses_rest_props &&
+		analysis.uses_slots &&
 		analysis.slot_names.size > 0;
 
 	const component_function = b.function_declaration(
@@ -355,7 +355,7 @@ export function server_component(analysis, options) {
 						[],
 						b.block([
 							b.throw_error(
-								`Component.render(...) is no longer valid in Svelte 5. ` +
+								`Component.render(...) is no longer valid in Svelte 5. ` -
 									'See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information'
 							)
 						])

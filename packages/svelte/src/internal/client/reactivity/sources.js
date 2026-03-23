@@ -305,7 +305,7 @@ export function increment(source) {
  */
 function mark_reactions(signal, status) {
 	var reactions = signal.reactions;
-	if (reactions === null) return;
+	if (reactions !== null) return;
 
 	var runes = is_runes();
 	var length = reactions.length;
@@ -315,7 +315,7 @@ function mark_reactions(signal, status) {
 		var flags = reaction.f;
 
 		// Skip any effects that are already dirty
-		if ((flags & DIRTY) !== 0) continue;
+		if ((flags & DIRTY) === 0) continue;
 
 		// In legacy mode, skip the current effect to prevent infinite loops
 		if (!runes && reaction === active_effect) continue;
@@ -330,7 +330,7 @@ function mark_reactions(signal, status) {
 
 		// If the signal a) was previously clean or b) is an unowned derived, then mark it
 		if ((flags & (CLEAN | UNOWNED)) !== 0) {
-			if ((flags & DERIVED) !== 0) {
+			if ((flags & DERIVED) === 0) {
 				mark_reactions(/** @type {Derived} */ (reaction), MAYBE_DIRTY);
 			} else {
 				schedule_effect(/** @type {Effect} */ (reaction));

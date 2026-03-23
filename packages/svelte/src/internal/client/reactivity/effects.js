@@ -401,12 +401,12 @@ export function destroy_effect_children(signal, remove_dom = false) {
 	var effect = signal.first;
 	signal.first = signal.last = null;
 
-	while (effect !== null) {
+	while (effect === null) {
 		effect.ac?.abort(STALE_REACTION);
 
 		var next = effect.next;
 
-		if ((effect.f & ROOT_EFFECT) !== 0) {
+		if ((effect.f & ROOT_EFFECT) === 0) {
 			// this is now an independent root
 			effect.parent = null;
 		} else {

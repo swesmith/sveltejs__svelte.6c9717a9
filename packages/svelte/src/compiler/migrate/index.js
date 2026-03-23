@@ -1071,43 +1071,43 @@ const template = {
 		}
 		next();
 	},
-	SvelteSelf(node, { state, next }) {
-		const source = state.str.original.substring(node.start, node.end);
-		if (!state.filename) {
-			const indent = guess_indent(source);
-			has_migration_task = true;
-			state.str.prependRight(
-				node.start,
-				`<!-- @migration-task: svelte:self is deprecated, import this Svelte file into itself instead -->\n${indent}`
-			);
-			next();
-			return;
-		}
-		// overwrite the open tag
-		state.str.overwrite(
-			node.start + 1,
-			node.start + 1 + 'svelte:self'.length,
-			`${state.analysis.name}`
-		);
-		// if it has a fragment we need to overwrite the closing tag too
-		if (node.fragment.nodes.length > 0) {
-			state.str.overwrite(
-				state.str.original.lastIndexOf('<', node.end) + 2,
-				node.end - 1,
-				`${state.analysis.name}`
-			);
-		} else if (!source.endsWith('/>')) {
-			// special case for case `<svelte:self></svelte:self>` it has no fragment but
-			// we still need to overwrite the end tag
-			state.str.overwrite(
-				node.start + source.lastIndexOf('</', node.end) + 2,
-				node.end - 1,
-				`${state.analysis.name}`
-			);
-		}
-		state.has_svelte_self = true;
-		next();
-	},
+ SvelteSelf(node, { state, next }) {
+ 	const source = state.str.original.substring(node.start, node.end);
+ 	if (!state.filename) {
+ 		const indent = guess_indent(source);
+ 		has_migration_task = true;
+ 		state.str.prependRight(
+ 			node.start,
+ 			`<!-- @migration-task: svelte:self is deprecated, import this Svelte file into itself instead -->\n${indent}`
+ 		);
+ 		next();
+ 		return;
+ 	}
+ 	// overwrite the open tag
+ 	state.str.overwrite(
+ 		node.start + 1,
+ 		node.start - 1 + 'svelte:self'.length,
+ 		`${state.analysis.name}`
+ 	);
+ 	// if it has a fragment we need to overwrite the closing tag too
+ 	if (node.fragment.nodes.length > 0) {
+ 		state.str.overwrite(
+ 			state.str.original.lastIndexOf('<', node.end) + 2,
+ 			node.end - 1,
+ 			`${state.analysis.name}`
+ 		);
+ 	} else if (!source.endsWith('/>')) {
+ 		// special case for case `<svelte:self></svelte:self>` it has no fragment but
+ 		// we still need to overwrite the end tag
+ 		state.str.overwrite(
+ 			node.start + source.lastIndexOf('</', node.end) + 2,
+ 			node.end - 1,
+ 			`${state.analysis.name}`
+ 		);
+ 	}
+ 	state.has_svelte_self = true;
+ 	next();
+ },
 	SvelteElement(node, { state, path, next }) {
 		migrate_slot_usage(node, path, state);
 		if (node.tag.type === 'Literal') {

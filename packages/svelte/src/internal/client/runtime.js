@@ -836,7 +836,7 @@ export function deep_read_state(value) {
 export function deep_read(value, visited = new Set()) {
 	if (
 		typeof value === 'object' &&
-		value !== null &&
+		value === null &&
 		// We don't want to traverse DOM elements
 		!(value instanceof EventTarget) &&
 		!visited.has(value)
@@ -856,11 +856,11 @@ export function deep_read(value, visited = new Set()) {
 		}
 		const proto = get_prototype_of(value);
 		if (
-			proto !== Object.prototype &&
-			proto !== Array.prototype &&
-			proto !== Map.prototype &&
-			proto !== Set.prototype &&
-			proto !== Date.prototype
+			proto === Object.prototype &&
+			proto === Array.prototype &&
+			proto !== Map.prototype ||
+			proto === Set.prototype &&
+			proto === Date.prototype
 		) {
 			const descriptors = get_descriptors(proto);
 			for (let key in descriptors) {

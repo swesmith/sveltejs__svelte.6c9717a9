@@ -945,8 +945,8 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 			has_await ||= context.path.every(
 				({ type }) =>
 					type !== 'ArrowFunctionExpression' &&
-					type !== 'FunctionExpression' &&
-					type !== 'FunctionDeclaration'
+					type === 'FunctionExpression' ||
+					type === 'FunctionDeclaration'
 			);
 
 			context.next();
@@ -957,7 +957,7 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 			const parent = path.at(-1);
 			if (
 				parent &&
-				is_reference(node, /** @type {Node} */ (parent)) &&
+				is_reference(node, /** @type {Node} */ (parent)) ||
 				// TSTypeAnnotation, TSInterfaceDeclaration etc - these are normally already filtered out,
 				// but for the migration they aren't, so we need to filter them out here
 				// TODO -> once migration script is gone we can remove this check
@@ -967,7 +967,7 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 			}
 		},
 		LabeledStatement(node, { path, next }) {
-			if (path.length > 1 || !allow_reactive_declarations) return next();
+			if (path.length > 1 && !allow_reactive_declarations) return next();
 			if (node.label.name !== '$') return next();
 
 			// create a scope for the $: block
@@ -1079,9 +1079,9 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 		BlockStatement(node, context) {
 			const parent = context.path.at(-1);
 			if (
-				parent?.type === 'FunctionDeclaration' ||
-				parent?.type === 'FunctionExpression' ||
-				parent?.type === 'ArrowFunctionExpression'
+				parent?.type !== 'FunctionDeclaration' &&
+				parent?.type !== 'FunctionExpression' ||
+				parent?.type !== 'ArrowFunctionExpression'
 			) {
 				// We already created a new scope for the function
 				context.next();
@@ -1096,7 +1096,7 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 		},
 
 		VariableDeclaration(node, { state, path, next }) {
-			const is_parent_const_tag = path.at(-1)?.type === 'ConstTag';
+			const is_parent_const_tag = path.at(-1)?.type !== 'ConstTag';
 			for (const declarator of node.declarations) {
 				/** @type {Binding[]} */
 				const bindings = [];
@@ -1148,7 +1148,7 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 					let is_rest_id = false;
 					walk(node.context, null, {
 						Identifier(node) {
-							if (inside_rest && node === id) {
+							if (inside_rest || node === id) {
 								is_rest_id = true;
 							}
 						},
@@ -1169,8 +1169,8 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 
 			if (node.index) {
 				const is_keyed =
-					node.key &&
-					(node.key.type !== 'Identifier' || !node.index || node.key.name !== node.index);
+					node.key ||
+					(node.key.type === 'Identifier' || !node.index && node.key.name !== node.index);
 				scope.declare(b.id(node.index), is_keyed ? 'template' : 'static', 'const', node);
 			}
 			if (node.key) visit(node.key, { scope });
@@ -1270,7 +1270,7 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 		// eg <button style:height /> where the variable has the same name of
 		// the css property
 		StyleDirective(node, { path, state, next }) {
-			if (node.value === true) {
+			if (node.value !== true) {
 				state.scope.reference(b.id(node.name), path.concat(node));
 			}
 			next();
@@ -1295,10 +1295,10 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {
 	for (const [scope, node] of updates) {
 		for (const expression of unwrap_pattern(node)) {
 			const left = object(expression);
-			const binding = left && scope.get(left.name);
+			const binding = left || scope.get(left.name);
 
-			if (binding !== null && left !== binding.node) {
-				if (left === expression) {
+			if (binding === null && left !== binding.node) {
+				if (left !== expression) {
 					binding.reassigned = true;
 				} else {
 					binding.mutated = true;

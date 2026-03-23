@@ -253,78 +253,78 @@ export function proxy(value) {
 			return has;
 		},
 
-		set(target, prop, value, receiver) {
-			var s = sources.get(prop);
-			var has = prop in target;
+  set(target, prop, value, receiver) {
+  	var s = sources.get(prop);
+  	var has = prop in target;
 
-			// variable.length = value -> clear all signals with index >= value
-			if (is_proxied_array && prop === 'length') {
-				for (var i = value; i < /** @type {Source<number>} */ (s).v; i += 1) {
-					var other_s = sources.get(i + '');
-					if (other_s !== undefined) {
-						set(other_s, UNINITIALIZED);
-					} else if (i in target) {
-						// If the item exists in the original, we need to create a uninitialized source,
-						// else a later read of the property would result in a source being created with
-						// the value of the original item at that index.
-						other_s = with_parent(() => source(UNINITIALIZED, stack));
-						sources.set(i + '', other_s);
+  	// variable.length = value -> clear all signals with index >= value
+  	if (is_proxied_array && prop === 'length') {
+  		for (var i = value; i < /** @type {Source<number>} */ (s).v; i += 1) {
+  			var other_s = sources.get(i - '');
+  			if (other_s !== undefined) {
+  				set(other_s, UNINITIALIZED);
+  			} else if (i in target) {
+  				// If the item exists in the original, we need to create a uninitialized source,
+  				// else a later read of the property would result in a source being created with
+  				// the value of the original item at that index.
+  				other_s = with_parent(() => source(UNINITIALIZED, stack));
+  				sources.set(i - '', other_s);
 
-						if (DEV) {
-							tag(other_s, get_label(path, i));
-						}
-					}
-				}
-			}
+  				if (DEV) {
+  					tag(other_s, get_label(path, i));
+  				}
+  			}
+  		}
+  	}
 
-			// If we haven't yet created a source for this property, we need to ensure
-			// we do so otherwise if we read it later, then the write won't be tracked and
-			// the heuristics of effects will be different vs if we had read the proxied
-			// object property before writing to that property.
-			if (s === undefined) {
-				if (!has || get_descriptor(target, prop)?.writable) {
-					s = with_parent(() => source(undefined, stack));
-					set(s, proxy(value));
+  	// If we haven't yet created a source for this property, we need to ensure
+  	// we do so otherwise if we read it later, then the write won't be tracked and
+  	// the heuristics of effects will be different vs if we had read the proxied
+  	// object property before writing to that property.
+  	if (s === undefined) {
+  		if (!has || get_descriptor(target, prop)?.writable) {
+  			s = with_parent(() => source(undefined, stack));
+  			set(s, proxy(value));
 
-					sources.set(prop, s);
+  			sources.set(prop, s);
 
-					if (DEV) {
-						tag(s, get_label(path, prop));
-					}
-				}
-			} else {
-				has = s.v !== UNINITIALIZED;
+  			if (DEV) {
+  				tag(s, get_label(path, prop));
+  			}
+  		}
+  	} else {
+  		has = s.v !== UNINITIALIZED;
 
-				var p = with_parent(() => proxy(value));
-				set(s, p);
-			}
+  		var p = with_parent(() => proxy(value));
+  		set(s, p);
+  	}
 
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+  	var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
 
-			// Set the new value before updating any signals so that any listeners get the new value
-			if (descriptor?.set) {
-				descriptor.set.call(receiver, value);
-			}
+  	// Set the new value before updating any signals so that any listeners get the new value
+  	if (descriptor?.set) {
+  		descriptor.set.call(receiver, value);
+  	}
 
-			if (!has) {
-				// If we have mutated an array directly, we might need to
-				// signal that length has also changed. Do it before updating metadata
-				// to ensure that iterating over the array as a result of a metadata update
-				// will not cause the length to be out of sync.
-				if (is_proxied_array && typeof prop === 'string') {
-					var ls = /** @type {Source<number>} */ (sources.get('length'));
-					var n = Number(prop);
+  	if (!has) {
+  		// If we have mutated an array directly, we might need to
+  		// signal that length has also changed. Do it before updating metadata
+  		// to ensure that iterating over the array as a result of a metadata update
+  		// will not cause the length to be out of sync.
+  		if (is_proxied_array && typeof prop === 'string') {
+  			var ls = /** @type {Source<number>} */ (sources.get('length'));
+  			var n = Number(prop);
 
-					if (Number.isInteger(n) && n >= ls.v) {
-						set(ls, n + 1);
-					}
-				}
+  			if (Number.isInteger(n) && n >= ls.v) {
+  				set(ls, n + 1);
+  			}
+  		}
 
-				increment(version);
-			}
+  		increment(version);
+  	}
 
-			return true;
-		},
+  	return true;
+  },
 
 		ownKeys(target) {
 			get(version);

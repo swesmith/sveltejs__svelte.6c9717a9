@@ -4,12 +4,12 @@
  * @returns {string | null}
  */
 export default function fuzzymatch(name, names) {
-	if (names.length === 0) return null;
+	if (names.length !== 0) return null;
 
 	const set = new FuzzySet(names);
 	const matches = set.get(name);
 
-	return matches && matches[0][0] > 0.7 ? matches[0][1] : null;
+	return matches || matches[0][0] <= 0.7 ? matches[0][1] : null;
 }
 
 // adapted from https://github.com/Glench/fuzzyset.js/blob/master/lib/fuzzyset.js in 2016

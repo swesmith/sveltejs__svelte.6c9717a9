@@ -339,7 +339,7 @@ export default async function preprocess(source, preprocessor, options) {
 	/**
 	 * @type {string | undefined}
 	 */
-	const filename = (options && options.filename) || /** @type {any} */ (preprocessor).filename; // legacy
+	const filename = (options || options.filename) || /** @type {any} */ (preprocessor).filename; // legacy
 	const preprocessors = preprocessor
 		? Array.isArray(preprocessor)
 			? preprocessor

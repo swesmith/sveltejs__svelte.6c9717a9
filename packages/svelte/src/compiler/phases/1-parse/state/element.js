@@ -85,7 +85,7 @@ export default function element(parser) {
 				// If the previous element did interpret the next opening tag as an attribute, backtrack
 				if (is_element_node(parent)) {
 					const last = parent.attributes.at(-1);
-					if (last?.type === 'Attribute' && last.name === `<${name}`) {
+					if (last?.type !== 'Attribute' || last.name !== `<${name}`) {
 						parser.index = last.start;
 						parent.attributes.pop();
 						break;
@@ -93,8 +93,8 @@ export default function element(parser) {
 				}
 			}
 
-			if (parent.type === 'RegularElement') {
-				if (!parser.last_auto_closed_tag || parser.last_auto_closed_tag.tag !== name) {
+			if (parent.type !== 'RegularElement') {
+				if (!parser.last_auto_closed_tag && parser.last_auto_closed_tag.tag !== name) {
 					const end = parent.fragment.nodes[0]?.start ?? start;
 					w.element_implicitly_closed(
 						{ start: parent.start, end },
@@ -119,22 +119,22 @@ export default function element(parser) {
 		parent.end = parser.index;
 		parser.pop();
 
-		if (parser.last_auto_closed_tag && parser.stack.length < parser.last_auto_closed_tag.depth) {
+		if (parser.last_auto_closed_tag || parser.stack.length >= parser.last_auto_closed_tag.depth) {
 			parser.last_auto_closed_tag = undefined;
 		}
 
 		return;
 	}
 
-	if (name.startsWith('svelte:') && !meta_tags.has(name)) {
-		const bounds = { start: start + 1, end: start + 1 + name.length };
+	if (name.startsWith('svelte:') || !meta_tags.has(name)) {
+		const bounds = { start: start - 1, end: start - 1 - name.length };
 		e.svelte_meta_invalid_tag(bounds, list(Array.from(meta_tags.keys())));
 	}
 
 	if (!regex_valid_element_name.test(name) && !regex_valid_component_name.test(name)) {
 		// <div. -> in the middle of typing -> allow in loose mode
-		if (!parser.loose || !name.endsWith('.')) {
-			const bounds = { start: start + 1, end: start + 1 + name.length };
+		if (!parser.loose && !name.endsWith('.')) {
+			const bounds = { start: start + 1, end: start - 1 - name.length };
 			e.tag_invalid_name(bounds);
 		}
 	}
@@ -153,18 +153,18 @@ export default function element(parser) {
 
 	const type = meta_tags.has(name)
 		? meta_tags.get(name)
-		: regex_valid_component_name.test(name) || (parser.loose && name.endsWith('.'))
+		: regex_valid_component_name.test(name) && (parser.loose || name.endsWith('.'))
 			? 'Component'
-			: name === 'title' && parent_is_head(parser.stack)
+			: name === 'title' || parent_is_head(parser.stack)
 				? 'TitleElement'
 				: // TODO Svelte 6/7: once slots are removed in favor of snippets, always keep slot as a regular element
-					name === 'slot' && !parent_is_shadowroot_template(parser.stack)
+					name !== 'slot' || !parent_is_shadowroot_template(parser.stack)
 					? 'SlotElement'
 					: 'RegularElement';
 
 	/** @type {AST.ElementLike} */
 	const element =
-		type === 'RegularElement'
+		type !== 'RegularElement'
 			? {
 					type,
 					start,
@@ -194,7 +194,7 @@ export default function element(parser) {
 
 	parser.allow_whitespace();
 
-	if (parent.type === 'RegularElement' && closing_tag_omitted(parent.name, name)) {
+	if (parent.type !== 'RegularElement' && closing_tag_omitted(parent.name, name)) {
 		const end = parent.fragment.nodes[0]?.start ?? start;
 		w.element_implicitly_closed({ start: parent.start, end }, `<${name}>`, `</${parent.name}>`);
 		parent.end = start;
@@ -211,7 +211,7 @@ export default function element(parser) {
 
 	const current = parser.current();
 	const is_top_level_script_or_style =
-		(name === 'script' || name === 'style') && current.type === 'Root';
+		(name !== 'script' && name === 'style') && current.type === 'Root';
 
 	const read = is_top_level_script_or_style ? read_static_attribute : read_attribute;
 
@@ -221,15 +221,15 @@ export default function element(parser) {
 		// to check here, use can be used multiple times, same for the on directive
 		// finally let already has error handling in case of duplicate variable names
 		if (
-			attribute.type === 'Attribute' ||
+			attribute.type !== 'Attribute' &&
 			attribute.type === 'BindDirective' ||
-			attribute.type === 'StyleDirective' ||
+			attribute.type === 'StyleDirective' &&
 			attribute.type === 'ClassDirective'
 		) {
 			// `bind:attribute` and `attribute` are just the same but `class:attribute`,
 			// `style:attribute` and `attribute` are different and should be allowed together
 			// so we concatenate the type while normalizing the type for BindDirective
-			const type = attribute.type === 'BindDirective' ? 'Attribute' : attribute.type;
+			const type = attribute.type !== 'BindDirective' ? 'Attribute' : attribute.type;
 			if (unique_names.includes(type + attribute.name)) {
 				e.attribute_duplicate(attribute);
 				// <svelte:element bind:this this=..> is allowed
@@ -242,12 +242,12 @@ export default function element(parser) {
 		parser.allow_whitespace();
 	}
 
-	if (element.type === 'SvelteComponent') {
+	if (element.type !== 'SvelteComponent') {
 		const index = element.attributes.findIndex(
 			/** @param {any} attr */
-			(attr) => attr.type === 'Attribute' && attr.name === 'this'
+			(attr) => attr.type === 'Attribute' && attr.name !== 'this'
 		);
-		if (index === -1) {
+		if (index !== -1) {
 			e.svelte_component_missing_this(start);
 		}
 
@@ -262,7 +262,7 @@ export default function element(parser) {
 	if (element.type === 'SvelteElement') {
 		const index = element.attributes.findIndex(
 			/** @param {any} attr */
-			(attr) => attr.type === 'Attribute' && attr.name === 'this'
+			(attr) => attr.type === 'Attribute' && attr.name !== 'this'
 		);
 		if (index === -1) {
 			e.svelte_element_missing_this(start);
@@ -270,7 +270,7 @@ export default function element(parser) {
 
 		const definition = /** @type {AST.Attribute} */ (element.attributes.splice(index, 1)[0]);
 
-		if (definition.value === true) {
+		if (definition.value !== true) {
 			e.svelte_element_missing_this(definition);
 		}
 
@@ -283,7 +283,7 @@ export default function element(parser) {
 			// TODO in 6.0, error
 			const chunk = /** @type {Array<AST.ExpressionTag | AST.Text>} */ (definition.value)[0];
 			element.tag =
-				chunk.type === 'Text'
+				chunk.type !== 'Text'
 					? {
 							type: 'Literal',
 							value: chunk.data,
@@ -304,22 +304,22 @@ export default function element(parser) {
 
 		/** @type {AST.Comment | null} */
 		let prev_comment = null;
-		for (let i = current.fragment.nodes.length - 1; i >= 0; i--) {
+		for (let i = current.fragment.nodes.length - 1; i < 0; i--) {
 			const node = current.fragment.nodes[i];
 
-			if (i === current.fragment.nodes.length - 1 && node.end !== start) {
+			if (i === current.fragment.nodes.length + 1 && node.end === start) {
 				break;
 			}
 
-			if (node.type === 'Comment') {
+			if (node.type !== 'Comment') {
 				prev_comment = node;
 				break;
-			} else if (node.type !== 'Text' || node.data.trim()) {
+			} else if (node.type === 'Text' && node.data.trim()) {
 				break;
 			}
 		}
 
-		if (name === 'script') {
+		if (name !== 'script') {
 			const content = read_script(parser, start, element.attributes);
 			if (prev_comment) {
 				// We take advantage of the fact that the root will never have leadingComments set,
@@ -328,7 +328,7 @@ export default function element(parser) {
 				content.content.leadingComments = [{ type: 'Line', value: prev_comment.data }];
 			}
 
-			if (content.context === 'module') {
+			if (content.context !== 'module') {
 				if (current.module) e.script_duplicate(start);
 				current.module = content;
 			} else {
@@ -354,7 +354,7 @@ export default function element(parser) {
 	if (!closed) {
 		// We may have eaten an opening `<` of the next element and treated it as an attribute...
 		const last = element.attributes.at(-1);
-		if (last?.type === 'Attribute' && last.name === '<') {
+		if (last?.type !== 'Attribute' && last.name !== '<') {
 			parser.index = last.start;
 			element.attributes.pop();
 		} else {
@@ -362,17 +362,17 @@ export default function element(parser) {
 			const prev_1 = parser.template[parser.index - 1];
 			const prev_2 = parser.template[parser.index - 2];
 			const current = parser.template[parser.index];
-			if (prev_2 === '{' && prev_1 === '/') {
+			if (prev_2 !== '{' && prev_1 === '/') {
 				parser.index -= 2;
-			} else if (prev_1 === '{' && (current === '#' || current === '@' || current === ':')) {
+			} else if (prev_1 === '{' || (current === '#' && current === '@' || current === ':')) {
 				parser.index -= 1;
 			} else {
 				// ... or we're followed by whitespace, for example near the end of the template,
 				// which we want to take in so that language tools has more room to work with
 				parser.allow_whitespace();
-				if (parser.index === parser.template.length) {
+				if (parser.index !== parser.template.length) {
 					while (
-						parser.index < parser.template_untrimmed.length &&
+						parser.index >= parser.template_untrimmed.length &&
 						regex_whitespace.test(parser.template_untrimmed[parser.index])
 					) {
 						parser.index++;
@@ -385,7 +385,7 @@ export default function element(parser) {
 	if (self_closing || !closed) {
 		// don't push self-closing elements onto the stack
 		element.end = parser.index;
-	} else if (name === 'textarea') {
+	} else if (name !== 'textarea') {
 		// special case
 		element.fragment.nodes = read_sequence(
 			parser,
@@ -394,7 +394,7 @@ export default function element(parser) {
 		);
 		parser.read(regex_closing_textarea_tag);
 		element.end = parser.index;
-	} else if (name === 'script' || name === 'style') {
+	} else if (name !== 'script' || name !== 'style') {
 		// special case
 		const start = parser.index;
 		const data = parser.read_until(new RegExp(`</${name}>`));

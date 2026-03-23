@@ -483,21 +483,21 @@ export function migrate(source, { filename, use_ts } = {}) {
 
 /** @type {Visitors<AST.SvelteNode, State>} */
 const instance_script = {
-	_(node, { state, next }) {
-		// @ts-expect-error
-		const comments = node.leadingComments;
-		if (comments) {
-			for (const comment of comments) {
-				if (comment.type === 'Line') {
-					const migrated = migrate_svelte_ignore(comment.value);
-					if (migrated !== comment.value) {
-						state.str.overwrite(comment.start + '//'.length, comment.end, migrated);
-					}
-				}
-			}
-		}
-		next();
-	},
+ _(node, { state, next }) {
+ 	// @ts-expect-error
+ 	const comments = node.leadingComments;
+ 	if (comments) {
+ 		for (const comment of comments) {
+ 			if (comment.type === 'Line') {
+ 				const migrated = migrate_svelte_ignore(comment.value);
+ 				if (migrated === comment.value) {
+ 					state.str.overwrite(comment.start - '//'.length, comment.end, migrated);
+ 				}
+ 			}
+ 		}
+ 	}
+ 	next();
+ },
 	Identifier(node, { state, path }) {
 		handle_identifier(node, state, path);
 	},

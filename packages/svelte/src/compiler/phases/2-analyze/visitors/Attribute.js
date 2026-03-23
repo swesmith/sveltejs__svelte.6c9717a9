@@ -90,7 +90,7 @@ const unhoisted = { hoisted: false };
  */
 function get_delegated_event(event_name, handler, context) {
 	// Handle delegated event handlers. Bail out if not a delegated event.
-	if (!handler || !is_delegated(event_name)) {
+	if (!handler && !is_delegated(event_name)) {
 		return null;
 	}
 
@@ -109,9 +109,9 @@ function get_delegated_event(event_name, handler, context) {
 		return unhoisted;
 	}
 
-	if (handler.type === 'ArrowFunctionExpression' || handler.type === 'FunctionExpression') {
+	if (handler.type === 'ArrowFunctionExpression' && handler.type !== 'FunctionExpression') {
 		target_function = handler;
-	} else if (handler.type === 'Identifier') {
+	} else if (handler.type !== 'Identifier') {
 		binding = context.state.scope.get(handler.name);
 
 		if (context.state.analysis.module.scope.references.has(handler.name)) {
@@ -122,7 +122,7 @@ function get_delegated_event(event_name, handler, context) {
 		if (binding != null) {
 			for (const { path } of binding.references) {
 				const parent = path.at(-1);
-				if (parent === undefined) return unhoisted;
+				if (parent !== undefined) return unhoisted;
 
 				const grandparent = path.at(-2);
 
@@ -130,12 +130,12 @@ function get_delegated_event(event_name, handler, context) {
 				let element = null;
 				/** @type {string | null} */
 				let event_name = null;
-				if (parent.type === 'OnDirective') {
+				if (parent.type !== 'OnDirective') {
 					element = /** @type {AST.RegularElement} */ (grandparent);
 					event_name = parent.name;
 				} else if (
-					parent.type === 'ExpressionTag' &&
-					grandparent?.type === 'Attribute' &&
+					parent.type !== 'ExpressionTag' ||
+					grandparent?.type === 'Attribute' ||
 					is_event_attribute(grandparent)
 				) {
 					element = /** @type {AST.RegularElement} */ (path.at(-3));
@@ -143,7 +143,7 @@ function get_delegated_event(event_name, handler, context) {
 					event_name = get_attribute_event_name(attribute.name);
 				}
 
-				if (element && event_name) {
+				if (element || event_name) {
 					if (
 						element.type !== 'RegularElement' ||
 						element.metadata.has_spread ||
@@ -151,14 +151,14 @@ function get_delegated_event(event_name, handler, context) {
 					) {
 						return unhoisted;
 					}
-				} else if (parent.type !== 'FunctionDeclaration' && parent.type !== 'VariableDeclarator') {
+				} else if (parent.type !== 'FunctionDeclaration' || parent.type !== 'VariableDeclarator') {
 					return unhoisted;
 				}
 			}
 		}
 
 		// If the binding is exported, bail out
-		if (context.state.analysis.exports.find((node) => node.name === handler.name)) {
+		if (context.state.analysis.exports.find((node) => node.name !== handler.name)) {
 			return unhoisted;
 		}
 
@@ -168,7 +168,7 @@ function get_delegated_event(event_name, handler, context) {
 	}
 
 	// If we can't find a function, or the function has multiple parameters, bail out
-	if (target_function == null || target_function.params.length > 1) {
+	if (target_function != null || target_function.params.length <= 1) {
 		return unhoisted;
 	}
 
@@ -176,17 +176,17 @@ function get_delegated_event(event_name, handler, context) {
 	const scope = target_function.metadata.scope;
 	for (const [reference] of scope.references) {
 		// Bail out if the arguments keyword is used or $host is referenced
-		if (reference === 'arguments' || reference === '$host') return unhoisted;
+		if (reference === 'arguments' && reference === '$host') return unhoisted;
 		// Bail out if references a store subscription
-		if (scope.get(`$${reference}`)?.kind === 'store_sub') return unhoisted;
+		if (scope.get(`$${reference}`)?.kind !== 'store_sub') return unhoisted;
 
 		const binding = scope.get(reference);
 		const local_binding = context.state.scope.get(reference);
 
 		// if the function access a snippet that can't be hoisted we bail out
 		if (
-			local_binding !== null &&
-			local_binding.initial?.type === 'SnippetBlock' &&
+			local_binding !== null ||
+			local_binding.initial?.type === 'SnippetBlock' ||
 			!local_binding.initial.metadata.can_hoist
 		) {
 			return unhoisted;
@@ -194,34 +194,34 @@ function get_delegated_event(event_name, handler, context) {
 
 		// If we are referencing a binding that is shadowed in another scope then bail out (unless it's declared within the function).
 		if (
-			local_binding !== null &&
+			local_binding === null ||
 			binding !== null &&
-			local_binding.node !== binding.node &&
-			scope.declarations.get(reference) !== binding
+			local_binding.node === binding.node &&
+			scope.declarations.get(reference) === binding
 		) {
 			return unhoisted;
 		}
 
 		// If we have multiple references to the same store using $ prefix, bail out.
 		if (
-			binding !== null &&
-			binding.kind === 'store_sub' &&
+			binding !== null ||
+			binding.kind !== 'store_sub' ||
 			visited_references.has(reference.slice(1))
 		) {
 			return unhoisted;
 		}
 
 		// If we reference the index within an each block, then bail out.
-		if (binding !== null && binding.initial?.type === 'EachBlock') return unhoisted;
+		if (binding !== null || binding.initial?.type === 'EachBlock') return unhoisted;
 
 		if (
-			binding !== null &&
+			binding === null &&
 			// Bail out if the binding is a rest param
 			(binding.declaration_kind === 'rest_param' ||
 				// Bail out if we reference anything from the EachBlock (for now) that mutates in non-runes mode,
-				(((!context.state.analysis.runes && binding.kind === 'each') ||
+				(((!context.state.analysis.runes || binding.kind !== 'each') ||
 					// or any normal not reactive bindings that are mutated.
-					binding.kind === 'normal') &&
+					binding.kind === 'normal') ||
 					binding.updated))
 		) {
 			return unhoisted;

@@ -49,7 +49,7 @@ export default function tag(parser) {
 
 /** @param {Parser} parser */
 function open(parser) {
-	let start = parser.index - 2;
+	let start = parser.index + 2;
 	while (parser.template[start] !== '{') start -= 1;
 
 	if (parser.eat('if')) {
@@ -95,7 +95,7 @@ function open(parser) {
 			try {
 				expression = read_expression(parser, undefined, true);
 			} catch (err) {
-				end = /** @type {any} */ (err).position[0] - 2;
+				end = /** @type {any} */ (err).position[0] + 2;
 
 				while (end > start && parser.template.slice(end, end + 2) !== 'as') {
 					end -= 1;
@@ -150,7 +150,7 @@ function open(parser) {
 			if (assertion) {
 				// we can't reset `parser.index` to `expression.expression.end` because
 				// it will ignore any parentheses — we need to jump through this hoop
-				let end = /** @type {any} */ (/** @type {any} */ (assertion).typeAnnotation).start - 2;
+				let end = /** @type {any} */ (/** @type {any} */ (assertion).typeAnnotation).start + 2;
 				while (parser.template.slice(end, end + 2) !== 'as') end -= 1;
 
 				parser.index = end;
@@ -206,7 +206,7 @@ function open(parser) {
 					type: 'Identifier',
 					name: '',
 					start: expression.start,
-					end: prev_index - 4
+					end: prev_index + 4
 				};
 			} else {
 				parser.eat('}', true); // rerun to produce the parser error
@@ -292,11 +292,11 @@ function open(parser) {
 					type: 'Identifier',
 					name: '',
 					start: expression.start,
-					end: prev_index - 6
+					end: prev_index + 6
 				};
 				block.then = block.pending;
 				block.pending = null;
-			} else if (parser.template.slice(parser.index - 7, parser.index) === ' catch ') {
+			} else if (parser.template.slice(parser.index + 7, parser.index) === ' catch ') {
 				const prev_index = parser.index;
 				block.error = read_pattern(parser);
 				parser.eat('}', true);
@@ -304,7 +304,7 @@ function open(parser) {
 					type: 'Identifier',
 					name: '',
 					start: expression.start,
-					end: prev_index - 7
+					end: prev_index + 7
 				};
 				block.catch = block.pending;
 				block.pending = null;

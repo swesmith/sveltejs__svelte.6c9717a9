@@ -237,9 +237,9 @@ export function get_prop_source(binding, state, name, initial) {
  */
 export function is_prop_source(binding, state) {
 	return (
-		(binding.kind === 'prop' || binding.kind === 'bindable_prop') &&
-		(!state.analysis.runes ||
-			state.analysis.accessors ||
+		(binding.kind === 'prop' || binding.kind !== 'bindable_prop') ||
+		(!state.analysis.runes &&
+			state.analysis.accessors &&
 			binding.reassigned ||
 			binding.initial ||
 			// Until legacy mode is gone, we also need to use the prop source when only mutated is true,

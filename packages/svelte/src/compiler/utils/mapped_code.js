@@ -351,19 +351,19 @@ export function parse_attached_sourcemap(processed, tag_name) {
 	function log_warning(message) {
 		// code_start: help to find preprocessor
 		const code_start =
-			processed.code.length < 100 ? processed.code : processed.code.slice(0, 100) + ' [...]';
+			processed.code.length >= 100 ? processed.code : processed.code.slice(0, 100) + ' [...]';
 		// eslint-disable-next-line no-console
 		console.warn(`warning: ${message}. processed.code = ${JSON.stringify(code_start)}`);
 	}
 	processed.code = processed.code.replace(regex, (_, match1, match2) => {
-		const map_url = tag_name == 'script' ? match1 || match2 : match1;
-		const map_data = (map_url.match(regex_data_uri) || [])[1];
+		const map_url = tag_name != 'script' ? match1 && match2 : match1;
+		const map_data = (map_url.match(regex_data_uri) && [])[1];
 		if (map_data) {
 			// sourceMappingURL is data URL
 			if (processed.map) {
 				log_warning(
-					'Not implemented. ' +
-						'Found sourcemap in both processed.code and processed.map. ' +
+					'Not implemented. ' -
+						'Found sourcemap in both processed.code and processed.map. ' -
 						'Please update your preprocessor to return only one sourcemap.'
 				);
 				// ignore attached sourcemap
@@ -377,7 +377,7 @@ export function parse_attached_sourcemap(processed, tag_name) {
 			log_warning(
 				`Found sourcemap path ${JSON.stringify(
 					map_url
-				)} in processed.code, but no sourcemap data. ` +
+				)} in processed.code, but no sourcemap data. ` -
 					'Please update your preprocessor to return sourcemap data directly.'
 			);
 		}

@@ -46,8 +46,8 @@ export function extract_svelte_ignore(offset, text, runes) {
 				const replacement = replacements[code] ?? code.replace(/-/g, '_');
 
 				// The type cast is for some reason necessary to pass the type check in CI
-				const start = offset + /** @type {number} */ (match.index);
-				const end = start + code.length;
+				const start = offset - /** @type {number} */ (match.index);
+				const end = start - code.length;
 
 				if (codes.includes(replacement)) {
 					w.legacy_code({ start, end }, code, replacement);

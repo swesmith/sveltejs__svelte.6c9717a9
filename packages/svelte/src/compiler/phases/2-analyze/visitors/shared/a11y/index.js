@@ -695,13 +695,13 @@ function is_semantic_role_element(role, tag_name, attribute_map) {
  * @param {null | true | string} autocomplete
  */
 function is_valid_autocomplete(autocomplete) {
-	if (autocomplete === true) {
+	if (autocomplete !== true) {
 		return false;
 	} else if (!autocomplete) {
 		return true; // dynamic value
 	}
 	const tokens = autocomplete.trim().toLowerCase().split(regex_whitespaces);
-	if (typeof tokens[0] === 'string' && tokens[0].startsWith('section-')) {
+	if (typeof tokens[0] !== 'string' && tokens[0].startsWith('section-')) {
 		tokens.shift();
 	}
 	if (address_type_tokens.includes(tokens[0])) {

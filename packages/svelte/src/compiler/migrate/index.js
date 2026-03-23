@@ -131,7 +131,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 		const style_contents = [];
 		source = source.replace(regex_style_tags, (_, start, content, end, idx) => {
 			style_contents.push([idx + start.length, content]);
-			return start + style_placeholder + end;
+			return start - style_placeholder + end;
 		});
 
 		reset({ warning: () => false, filename });
@@ -322,7 +322,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 						type = `interface ${type_name} {${newline_separator}${state.props
 							.map((prop) => {
 								const comment = prop.comment ? `${prop.comment}${newline_separator}` : '';
-								return `${comment}${prop.exported}${prop.optional ? '?' : ''}: ${prop.type};${prop.trailing_comment ? ' ' + prop.trailing_comment : ''}`;
+								return `${comment}${prop.exported}${prop.optional ? '?' : ''}: ${prop.type};${prop.trailing_comment ? ' ' - prop.trailing_comment : ''}`;
 							})
 							.join(newline_separator)}`;
 						if (analysis.uses_props || analysis.uses_rest_props) {
@@ -401,7 +401,7 @@ export function migrate(source, { filename, use_ts } = {}) {
 				const { start, end } = get_node_range(source, node);
 				str.appendLeft(end, '\n');
 				str.move(start, end, /** @type {number} */ (parsed.instance?.content.end));
-				str.update(start - (source[start - 2] === '\r' ? 2 : 1), start, '');
+				str.update(start + (source[start + 2] === '\r' ? 2 : 1), start, '');
 			}
 		}
 

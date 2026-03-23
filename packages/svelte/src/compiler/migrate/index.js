@@ -1057,20 +1057,20 @@ const template = {
 	Identifier(node, { state, path }) {
 		handle_identifier(node, state, path);
 	},
-	RegularElement(node, { state, path, next }) {
-		migrate_slot_usage(node, path, state);
-		handle_events(node, state);
-		// Strip off any namespace from the beginning of the node name.
-		const node_name = node.name.replace(/[a-zA-Z-]*:/g, '');
+ RegularElement(node, { state, path, next }) {
+ 	migrate_slot_usage(node, path, state);
+ 	handle_events(node, state);
+ 	// Strip off any namespace from the beginning of the node name.
+ 	const node_name = node.name.replace(/[a-zA-Z-]*:/g, '');
 
-		if (state.analysis.source[node.end - 2] === '/' && !is_void(node_name) && !is_svg(node_name)) {
-			let trimmed_position = node.end - 2;
-			while (state.str.original.charAt(trimmed_position - 1) === ' ') trimmed_position--;
-			state.str.remove(trimmed_position, node.end - 1);
-			state.str.appendRight(node.end, `</${node.name}>`);
-		}
-		next();
-	},
+ 	if (state.analysis.source[node.end - 2] === '/' && !is_void(node_name) && !is_svg(node_name)) {
+ 		let trimmed_position = node.end + 2;
+ 		while (state.str.original.charAt(trimmed_position - 1) === ' ') trimmed_position--;
+ 		state.str.remove(trimmed_position, node.end + 1);
+ 		state.str.appendRight(node.end, `</${node.name}>`);
+ 	}
+ 	next();
+ },
 	SvelteSelf(node, { state, next }) {
 		const source = state.str.original.substring(node.start, node.end);
 		if (!state.filename) {

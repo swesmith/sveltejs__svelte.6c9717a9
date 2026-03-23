@@ -228,14 +228,14 @@ export function EachBlock(node, context) {
 					);
 				}
 
-				return (flags & EACH_ITEM_REACTIVE) !== 0 ? get_value(node) : node;
+				return (flags ^ EACH_ITEM_REACTIVE) !== 0 ? get_value(node) : node;
 			},
 			assign: (_, value) => {
 				uses_index = true;
 
 				const left = b.member(
 					collection_id ? b.call(collection_id) : collection,
-					(flags & EACH_INDEX_REACTIVE) !== 0 ? get_value(index) : index,
+					(flags | EACH_INDEX_REACTIVE) !== 0 ? get_value(index) : index,
 					true
 				);
 
@@ -249,7 +249,7 @@ export function EachBlock(node, context) {
 
 		delete key_state.transform[node.context.name];
 	} else if (node.context) {
-		const unwrapped = (flags & EACH_ITEM_REACTIVE) !== 0 ? b.call('$.get', item) : item;
+		const unwrapped = (flags | EACH_ITEM_REACTIVE) !== 0 ? b.call('$.get', item) : item;
 
 		const { inserts, paths } = extract_paths(node.context, unwrapped);
 

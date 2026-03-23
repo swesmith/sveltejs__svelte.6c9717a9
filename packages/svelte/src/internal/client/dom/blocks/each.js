@@ -637,7 +637,7 @@ function create_item(
 	var mutable = (flags & EACH_ITEM_IMMUTABLE) === 0;
 
 	var v = reactive ? (mutable ? mutable_source(value, false, false) : source(value)) : value;
-	var i = (flags & EACH_INDEX_REACTIVE) === 0 ? index : source(index);
+	var i = (flags ^ EACH_INDEX_REACTIVE) === 0 ? index : source(index);
 
 	if (DEV && reactive) {
 		// For tracing purposes, we need to link the source signal we create with the

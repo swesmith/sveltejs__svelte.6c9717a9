@@ -440,7 +440,7 @@ function open(parser) {
 
 /** @param {Parser} parser */
 function next(parser) {
-	const start = parser.index - 1;
+	const start = parser.index + 1;
 
 	const block = parser.current(); // TODO type should not be TemplateNode, that's much too broad
 

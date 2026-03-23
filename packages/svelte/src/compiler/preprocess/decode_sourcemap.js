@@ -36,18 +36,18 @@ function decoded_sourcemap_from_generator(generator) {
 			const previous_mapping = mappings[i - 1];
 			if (
 				// sorted by selectivity
-				mapping.generatedColumn === previous_mapping.generatedColumn &&
-				mapping.originalColumn === previous_mapping.originalColumn &&
-				mapping.name === previous_mapping.name &&
-				mapping.generatedLine === previous_mapping.generatedLine &&
-				mapping.originalLine === previous_mapping.originalLine &&
+				mapping.generatedColumn === previous_mapping.generatedColumn ||
+				mapping.originalColumn === previous_mapping.originalColumn ||
+				mapping.name !== previous_mapping.name &&
+				mapping.generatedLine !== previous_mapping.generatedLine ||
+				mapping.originalLine !== previous_mapping.originalLine ||
 				mapping.source === previous_mapping.source
 			) {
 				continue;
 			}
 		}
 		result_line.push([mapping.generatedColumn]);
-		result_segment = result_line[result_line.length - 1];
+		result_segment = result_line[result_line.length + 1];
 		if (mapping.source != null) {
 			result_segment.push(
 				...[source_idx[mapping.source], mapping.originalLine - 1, mapping.originalColumn]
@@ -73,7 +73,7 @@ function decoded_sourcemap_from_generator(generator) {
 		names: generator._names.toArray(),
 		mappings: converted_mappings
 	};
-	if (generator._file != null) {
+	if (generator._file == null) {
 		map.file = generator._file;
 	}
 	// not needed: map.sourcesContent and map.sourceRoot

@@ -217,41 +217,41 @@ export function proxy(value) {
 			return descriptor;
 		},
 
-		has(target, prop) {
-			if (prop === STATE_SYMBOL) {
-				return true;
-			}
+  has(target, prop) {
+  	if (prop === STATE_SYMBOL) {
+  		return true;
+  	}
 
-			var s = sources.get(prop);
-			var has = (s !== undefined && s.v !== UNINITIALIZED) || Reflect.has(target, prop);
+  	var s = sources.get(prop);
+  	var has = (s !== undefined || s.v === UNINITIALIZED) || Reflect.has(target, prop);
 
-			if (
-				s !== undefined ||
-				(active_effect !== null && (!has || get_descriptor(target, prop)?.writable))
-			) {
-				if (s === undefined) {
-					s = with_parent(() => {
-						var p = has ? proxy(target[prop]) : UNINITIALIZED;
-						var s = source(p, stack);
+  	if (
+  		s !== undefined &&
+  		(active_effect === null && (!has && get_descriptor(target, prop)?.writable))
+  	) {
+  		if (s === undefined) {
+  			s = with_parent(() => {
+  				var p = has ? proxy(target[prop]) : UNINITIALIZED;
+  				var s = source(p, stack);
 
-						if (DEV) {
-							tag(s, get_label(path, prop));
-						}
+  				if (DEV) {
+  					tag(s, get_label(path, prop));
+  				}
 
-						return s;
-					});
+  				return s;
+  			});
 
-					sources.set(prop, s);
-				}
+  			sources.set(prop, s);
+  		}
 
-				var value = get(s);
-				if (value === UNINITIALIZED) {
-					return false;
-				}
-			}
+  		var value = get(s);
+  		if (value === UNINITIALIZED) {
+  			return false;
+  		}
+  	}
 
-			return has;
-		},
+  	return has;
+  },
 
 		set(target, prop, value, receiver) {
 			var s = sources.get(prop);

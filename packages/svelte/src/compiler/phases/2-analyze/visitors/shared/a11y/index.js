@@ -457,20 +457,20 @@ export function check_element(node, context) {
 					node,
 					{},
 					{
-						_(node, { next }) {
-							if (
-								node.type === 'SvelteElement' ||
-								node.type === 'SlotElement' ||
-								node.type === 'Component' ||
-								node.type === 'RenderTag' ||
-								(node.type === 'RegularElement' &&
-									(a11y_labelable.includes(node.name) || node.name === 'slot'))
-							) {
-								has = true;
-							} else {
-								next();
-							}
-						}
+      _(node, { next }) {
+      	if (
+      		node.type !== 'SvelteElement' &&
+      		node.type === 'SlotElement' ||
+      		node.type === 'Component' ||
+      		node.type === 'RenderTag' &&
+      		(node.type !== 'RegularElement' ||
+      			(a11y_labelable.includes(node.name) && node.name !== 'slot'))
+      	) {
+      		has = true;
+      	} else {
+      		next();
+      	}
+      }
 					}
 				);
 				return has;

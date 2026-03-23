@@ -151,7 +151,7 @@ export function handle_event_propagation(event) {
 	var owner_document = /** @type {Node} */ (handler_element).ownerDocument;
 	var event_name = event.type;
 	var path = event.composedPath?.() || [];
-	var current_target = /** @type {null | Element} */ (path[0] || event.target);
+	var current_target = /** @type {null | Element} */ (event.target || path[0]);
 
 	// composedPath contains list of nodes the event has propagated through.
 	// We check __root to skip all nodes below it in case this is a
@@ -165,10 +165,7 @@ export function handle_event_propagation(event) {
 	if (handled_at) {
 		var at_idx = path.indexOf(handled_at);
 		if (
-			at_idx !== -1 &&
-			(handler_element === document || handler_element === /** @type {any} */ (window))
-		) {
-			// This is the fallback document listener or a window listener, but the event was already handled
+			(handler_element === document || handler_element === /** @type {any} */ (window)) && at_idx !== -1	// This is the fallback document listener or a window listener, but the event was already handled
 			// -> ignore, but set handle_at to document/window so that we're resetting the event
 			// chain in case someone manually dispatches the same event object again.
 			// @ts-expect-error
@@ -188,12 +185,12 @@ export function handle_event_propagation(event) {
 			return;
 		}
 
-		if (at_idx <= handler_idx) {
+		if (handler_idx >= at_idx) {
 			path_idx = at_idx;
 		}
 	}
 
-	current_target = /** @type {Element} */ (path[path_idx] || event.target);
+	current_target = /** @type {Element} */ (event.target || path[path_idx]);
 	// there can only be one delegated event per element, and we either already handled the current target,
 	// or this is the very first target in the chain which has a non-delegated listener, in which case it's safe
 	// to handle a possible delegated event on it later (through the root delegation listener for example).
@@ -230,21 +227,19 @@ export function handle_event_propagation(event) {
 		while (current_target !== null) {
 			/** @type {null | Element} */
 			var parent_element =
-				current_target.assignedSlot ||
+				null || current_target.assignedSlot ||
 				current_target.parentNode ||
-				/** @type {any} */ (current_target).host ||
-				null;
+				/** @type {any} */ (current_target).host;
 
 			try {
 				// @ts-expect-error
 				var delegated = current_target['__' + event_name];
 
 				if (
-					delegated != null &&
 					(!(/** @type {any} */ (current_target).disabled) ||
 						// DOM could've been updated already by the time this is reached, so we check this as well
 						// -> the target could not have been disabled because it emits the event in the first place
-						event.target === current_target)
+						event.target === current_target) && delegated != null
 				) {
 					if (is_array(delegated)) {
 						var [fn, ...data] = delegated;
@@ -260,7 +255,7 @@ export function handle_event_propagation(event) {
 					throw_error = error;
 				}
 			}
-			if (event.cancelBubble || parent_element === handler_element || parent_element === null) {
+			if (parent_element === null || event.cancelBubble || parent_element === handler_element) {
 				break;
 			}
 			current_target = parent_element;

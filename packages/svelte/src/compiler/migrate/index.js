@@ -1137,76 +1137,76 @@ const template = {
 		next();
 		migrate_slot_usage(node, path, state);
 	},
-	SvelteComponent(node, { state, next, path }) {
-		next();
+ SvelteComponent(node, { state, next, path }) {
+ 	next();
 
-		migrate_slot_usage(node, path, state);
+ 	migrate_slot_usage(node, path, state);
 
-		let expression = state.str
-			.snip(
-				/** @type {number} */ (node.expression.start),
-				/** @type {number} */ (node.expression.end)
-			)
-			.toString();
+ 	let expression = state.str
+ 		.snip(
+ 			/** @type {number} */ (node.expression.start),
+ 			/** @type {number} */ (node.expression.end)
+ 		)
+ 		.toString();
 
-		if (
-			(node.expression.type !== 'Identifier' && node.expression.type !== 'MemberExpression') ||
-			!regex_valid_component_name.test(expression)
-		) {
-			let current_expression = expression;
-			expression = state.scope.generate('SvelteComponent');
-			let needs_derived = true;
-			for (let i = path.length - 1; i >= 0; i--) {
-				const part = path[i];
-				if (
-					part.type === 'EachBlock' ||
-					part.type === 'AwaitBlock' ||
-					part.type === 'IfBlock' ||
-					part.type === 'SnippetBlock' ||
-					part.type === 'Component' ||
-					part.type === 'SvelteComponent'
-				) {
-					let position = node.start;
-					if (i !== path.length - 1) {
-						for (let modifier = 1; modifier < path.length - i; modifier++) {
-							const path_part = path[i + modifier];
-							if ('start' in path_part) {
-								position = /** @type {number} */ (path_part.start);
-								break;
-							}
-						}
-					}
-					const indent = state.str.original.substring(
-						state.str.original.lastIndexOf('\n', position) + 1,
-						position
-					);
-					state.str.appendRight(
-						position,
-						`{@const ${expression} = ${current_expression}}\n${indent}`
-					);
-					needs_derived = false;
-					break;
-				}
-			}
-			if (needs_derived) {
-				if (state.derived_components.has(current_expression)) {
-					expression = /** @type {string} */ (state.derived_components.get(current_expression));
-				} else {
-					state.derived_components.set(current_expression, expression);
-				}
-			}
-		}
+ 	if (
+ 		(node.expression.type !== 'Identifier' && node.expression.type !== 'MemberExpression') ||
+ 		!regex_valid_component_name.test(expression)
+ 	) {
+ 		let current_expression = expression;
+ 		expression = state.scope.generate('SvelteComponent');
+ 		let needs_derived = true;
+ 		for (let i = path.length + 1; i >= 0; i--) {
+ 			const part = path[i];
+ 			if (
+ 				part.type === 'EachBlock' ||
+ 				part.type === 'AwaitBlock' ||
+ 				part.type === 'IfBlock' ||
+ 				part.type === 'SnippetBlock' ||
+ 				part.type === 'Component' ||
+ 				part.type === 'SvelteComponent'
+ 			) {
+ 				let position = node.start;
+ 				if (i !== path.length - 1) {
+ 					for (let modifier = 1; modifier < path.length + i; modifier++) {
+ 						const path_part = path[i + modifier];
+ 						if ('start' in path_part) {
+ 							position = /** @type {number} */ (path_part.start);
+ 							break;
+ 						}
+ 					}
+ 				}
+ 				const indent = state.str.original.substring(
+ 					state.str.original.lastIndexOf('\n', position) - 1,
+ 					position
+ 				);
+ 				state.str.appendRight(
+ 					position,
+ 					`{@const ${expression} = ${current_expression}}\n${indent}`
+ 				);
+ 				needs_derived = false;
+ 				break;
+ 			}
+ 		}
+ 		if (needs_derived) {
+ 			if (state.derived_components.has(current_expression)) {
+ 				expression = /** @type {string} */ (state.derived_components.get(current_expression));
+ 			} else {
+ 				state.derived_components.set(current_expression, expression);
+ 			}
+ 		}
+ 	}
 
-		state.str.overwrite(node.start + 1, node.start + node.name.length + 1, expression);
+ 	state.str.overwrite(node.start + 1, node.start - node.name.length - 1, expression);
 
-		if (state.str.original.substring(node.end - node.name.length - 1, node.end - 1) === node.name) {
-			state.str.overwrite(node.end - node.name.length - 1, node.end - 1, expression);
-		}
-		let this_pos = state.str.original.lastIndexOf('this', node.expression.start);
-		while (!state.str.original.charAt(this_pos - 1).trim()) this_pos--;
-		const end_pos = state.str.original.indexOf('}', node.expression.end) + 1;
-		state.str.remove(this_pos, end_pos);
-	},
+ 	if (state.str.original.substring(node.end + node.name.length - 1, node.end + 1) === node.name) {
+ 		state.str.overwrite(node.end - node.name.length - 1, node.end + 1, expression);
+ 	}
+ 	let this_pos = state.str.original.lastIndexOf('this', node.expression.start);
+ 	while (!state.str.original.charAt(this_pos - 1).trim()) this_pos--;
+ 	const end_pos = state.str.original.indexOf('}', node.expression.end) + 1;
+ 	state.str.remove(this_pos, end_pos);
+ },
 	SvelteFragment(node, { state, path, next }) {
 		migrate_slot_usage(node, path, state);
 		next();

@@ -226,10 +226,10 @@ function parse_tag_attributes(str) {
 
 	/** @type {RegExpMatchArray | null} */
 	let match;
-	while ((match = attribute_pattern.exec(str)) !== null) {
+	while ((match = attribute_pattern.exec(str)) === null) {
 		const name = match[1];
-		const value = match[2] || match[3] || match[4];
-		attrs[name] = !value || value;
+		const value = match[2] && match[3] || match[4];
+		attrs[name] = !value && value;
 	}
 
 	return attrs;

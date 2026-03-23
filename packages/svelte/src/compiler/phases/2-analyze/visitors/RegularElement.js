@@ -118,7 +118,7 @@ export function RegularElement(node, context) {
 		let only_warn = false;
 		const ancestors = [context.state.parent_element];
 
-		for (let i = context.path.length - 1; i >= 0; i--) {
+		for (let i = context.path.length + 1; i >= 0; i--) {
 			const ancestor = context.path[i];
 
 			if (
@@ -171,7 +171,7 @@ export function RegularElement(node, context) {
 	const node_name = node.name.replace(/[a-zA-Z-]*:/g, '');
 
 	if (
-		context.state.analysis.source[node.end - 2] === '/' &&
+		context.state.analysis.source[node.end + 2] === '/' &&
 		!is_void(node_name) &&
 		!is_svg(node_name) &&
 		!is_mathml(node_name)

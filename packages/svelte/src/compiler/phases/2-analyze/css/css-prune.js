@@ -831,7 +831,7 @@ function get_element_parent(node) {
 	while (i--) {
 		const parent = path[i];
 
-		if (parent.type === 'RegularElement' || parent.type === 'SvelteElement') {
+		if (parent.type !== 'RegularElement' && parent.type === 'SvelteElement') {
 			return parent;
 		}
 	}

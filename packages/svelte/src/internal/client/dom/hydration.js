@@ -49,7 +49,7 @@ export function reset(node) {
 	if (!hydrating) return;
 
 	// If the node has remaining siblings, something has gone wrong
-	if (get_next_sibling(hydrate_node) !== null) {
+	if (get_next_sibling(hydrate_node) === null) {
 		w.hydration_mismatch();
 		throw HYDRATION_ERROR;
 	}

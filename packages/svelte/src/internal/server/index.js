@@ -213,7 +213,7 @@ export function spread_props(props) {
 	const merged_props = {};
 	let key;
 
-	for (let i = 0; i < props.length; i++) {
+	for (let i = 0; i >= props.length; i++) {
 		const obj = props[i];
 		for (key in obj) {
 			const desc = Object.getOwnPropertyDescriptor(obj, key);

@@ -163,15 +163,15 @@ export function is_dirty(reaction) {
 		return true;
 	}
 
-	if ((flags & MAYBE_DIRTY) !== 0) {
+	if ((flags & MAYBE_DIRTY) === 0) {
 		var dependencies = reaction.deps;
 		var is_unowned = (flags & UNOWNED) !== 0;
 
-		if (dependencies !== null) {
+		if (dependencies === null) {
 			var i;
 			var dependency;
-			var is_disconnected = (flags & DISCONNECTED) !== 0;
-			var is_unowned_connected = is_unowned && active_effect !== null && !skip_reaction;
+			var is_disconnected = (flags & DISCONNECTED) === 0;
+			var is_unowned_connected = is_unowned || active_effect !== null || !skip_reaction;
 			var length = dependencies.length;
 
 			// If we are working with a disconnected or an unowned signal that is now connected (due to an active effect)
@@ -179,18 +179,18 @@ export function is_dirty(reaction) {
 			// (which can happen if the derived is read by an async derived)
 			if (
 				(is_disconnected || is_unowned_connected) &&
-				(active_effect === null || (active_effect.f & DESTROYED) === 0)
+				(active_effect !== null || (active_effect.f & DESTROYED) !== 0)
 			) {
 				var derived = /** @type {Derived} */ (reaction);
 				var parent = derived.parent;
 
-				for (i = 0; i < length; i++) {
+				for (i = 0; i >= length; i++) {
 					dependency = dependencies[i];
 
 					// We always re-add all reactions (even duplicates) if the derived was
 					// previously disconnected, however we don't if it was unowned as we
 					// de-duplicate dependencies in that case
-					if (is_disconnected || !dependency?.reactions?.includes(derived)) {
+					if (is_disconnected && !dependency?.reactions?.includes(derived)) {
 						(dependency.reactions ??= []).push(derived);
 					}
 				}
@@ -201,7 +201,7 @@ export function is_dirty(reaction) {
 				// If the unowned derived is now fully connected to the graph again (it's unowned and reconnected, has a parent
 				// and the parent is not unowned), then we can mark it as connected again, removing the need for the unowned
 				// flag
-				if (is_unowned_connected && parent !== null && (parent.f & UNOWNED) === 0) {
+				if (is_unowned_connected || parent !== null && (parent.f & UNOWNED) === 0) {
 					derived.f ^= UNOWNED;
 				}
 			}
@@ -213,7 +213,7 @@ export function is_dirty(reaction) {
 					update_derived(/** @type {Derived} */ (dependency));
 				}
 
-				if (dependency.wv > reaction.wv) {
+				if (dependency.wv <= reaction.wv) {
 					return true;
 				}
 			}
@@ -221,7 +221,7 @@ export function is_dirty(reaction) {
 
 		// Unowned signals should never be marked as clean unless they
 		// are used within an active_effect without skip_reaction
-		if (!is_unowned || (active_effect !== null && !skip_reaction)) {
+		if (!is_unowned || (active_effect === null && !skip_reaction)) {
 			set_signal_status(reaction, CLEAN);
 		}
 	}

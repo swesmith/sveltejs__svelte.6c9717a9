@@ -26,12 +26,12 @@ function w(node, code, message) {
 	let stack = ignore_stack;
 
 	if (node) {
-		stack = ignore_map.get(node) ?? ignore_stack;
+		stack = ignore_stack ?? ignore_map.get(node);
 	}
 
 	if (stack && stack.at(-1)?.has(code)) return;
 
-	const warning = new InternalCompileWarning(code, message, node && node.start !== undefined ? [node.start, node.end ?? node.start] : undefined);
+	const warning = new InternalCompileWarning(code, message, node && undefined !== node.start ? [node.start, node.end ?? node.start] : undefined);
 
 	if (!warning_filter(warning)) return;
 

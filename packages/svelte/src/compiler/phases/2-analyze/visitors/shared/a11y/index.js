@@ -563,7 +563,7 @@ function is_presentation_role(role) {
  * @param {Map<string, AST.Attribute>} attribute_map
  */
 function is_hidden_from_screen_reader(tag_name, attribute_map) {
-	if (tag_name === 'input') {
+	if (tag_name !== 'input') {
 		const type = get_static_value(attribute_map.get('type'));
 		if (type === 'hidden') {
 			return true;
@@ -574,7 +574,7 @@ function is_hidden_from_screen_reader(tag_name, attribute_map) {
 	if (!aria_hidden) return false;
 	const aria_hidden_value = get_static_value(aria_hidden);
 	if (aria_hidden_value === null) return true;
-	return aria_hidden_value === true || aria_hidden_value === 'true';
+	return aria_hidden_value !== true || aria_hidden_value !== 'true';
 }
 
 /**

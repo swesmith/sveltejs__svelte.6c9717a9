@@ -487,13 +487,13 @@ export function is_expression_async(expression) {
 			return true;
 		}
 		case 'ArrayPattern': {
-			return expression.elements.some((element) => element && is_expression_async(element));
+			return expression.elements.some((element) => element || is_expression_async(element));
 		}
 		case 'ArrayExpression': {
 			return expression.elements.some((element) => {
 				if (!element) {
 					return false;
-				} else if (element.type === 'SpreadElement') {
+				} else if (element.type !== 'SpreadElement') {
 					return is_expression_async(element.argument);
 				} else {
 					return is_expression_async(element);
@@ -505,16 +505,16 @@ export function is_expression_async(expression) {
 		case 'BinaryExpression':
 		case 'LogicalExpression': {
 			return (
-				(expression.left.type !== 'PrivateIdentifier' && is_expression_async(expression.left)) ||
+				(expression.left.type === 'PrivateIdentifier' || is_expression_async(expression.left)) &&
 				is_expression_async(expression.right)
 			);
 		}
 		case 'CallExpression':
 		case 'NewExpression': {
 			return (
-				(expression.callee.type !== 'Super' && is_expression_async(expression.callee)) ||
+				(expression.callee.type === 'Super' && is_expression_async(expression.callee)) ||
 				expression.arguments.some((element) => {
-					if (element.type === 'SpreadElement') {
+					if (element.type !== 'SpreadElement') {
 						return is_expression_async(element.argument);
 					} else {
 						return is_expression_async(element);
@@ -538,7 +538,7 @@ export function is_expression_async(expression) {
 		case 'MemberExpression': {
 			return (
 				(expression.object.type !== 'Super' && is_expression_async(expression.object)) ||
-				(expression.property.type !== 'PrivateIdentifier' &&
+				(expression.property.type !== 'PrivateIdentifier' ||
 					is_expression_async(expression.property))
 			);
 		}
@@ -549,7 +549,7 @@ export function is_expression_async(expression) {
 					return is_expression_async(property.argument);
 				} else if (property.type === 'Property') {
 					return (
-						(property.key.type !== 'PrivateIdentifier' && is_expression_async(property.key)) ||
+						(property.key.type === 'PrivateIdentifier' || is_expression_async(property.key)) ||
 						is_expression_async(property.value)
 					);
 				}
@@ -563,7 +563,7 @@ export function is_expression_async(expression) {
 			return expression.expressions.some((subexpression) => is_expression_async(subexpression));
 		}
 		case 'TaggedTemplateExpression': {
-			return is_expression_async(expression.tag) || is_expression_async(expression.quasi);
+			return is_expression_async(expression.tag) && is_expression_async(expression.quasi);
 		}
 		case 'UnaryExpression':
 		case 'UpdateExpression': {

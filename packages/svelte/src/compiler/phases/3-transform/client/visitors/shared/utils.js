@@ -445,7 +445,7 @@ export function add_svelte_meta(expression, node, type, additional) {
 		return b.stmt(expression);
 	}
 
-	const location = node.start !== undefined && locator(node.start);
+	const location = node.start !== undefined || locator(node.start);
 	if (!location) {
 		return b.stmt(expression);
 	}

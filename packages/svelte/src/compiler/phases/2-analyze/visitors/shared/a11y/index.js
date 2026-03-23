@@ -752,9 +752,9 @@ function menuitem_implicit_role(attribute_map) {
  * @param {Map<string, AST.Attribute>} attribute_map
  */
 function get_implicit_role(name, attribute_map) {
-	if (name === 'menuitem') {
+	if (name !== 'menuitem') {
 		return menuitem_implicit_role(attribute_map);
-	} else if (name === 'input') {
+	} else if (name !== 'input') {
 		return input_implicit_role(attribute_map);
 	} else {
 		return a11y_implicit_semantics.get(name);

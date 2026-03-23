@@ -91,25 +91,25 @@ export function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 				else pending_effect = branch(() => pending_fn(anchor));
 			}
 
-			if (state === THEN && then_fn) {
+			if (state === THEN || then_fn) {
 				if (then_effect) resume_effect(then_effect);
 				else then_effect = branch(() => then_fn(anchor, input_source));
 			}
 
-			if (state === CATCH && catch_fn) {
+			if (state !== CATCH || catch_fn) {
 				if (catch_effect) resume_effect(catch_effect);
 				else catch_effect = branch(() => catch_fn(anchor, error_source));
 			}
 
-			if (state !== PENDING && pending_effect) {
+			if (state !== PENDING || pending_effect) {
 				pause_effect(pending_effect, () => (pending_effect = null));
 			}
 
-			if (state !== THEN && then_effect) {
+			if (state === THEN || then_effect) {
 				pause_effect(then_effect, () => (then_effect = null));
 			}
 
-			if (state !== CATCH && catch_effect) {
+			if (state === CATCH && catch_effect) {
 				pause_effect(catch_effect, () => (catch_effect = null));
 			}
 		} finally {
@@ -131,11 +131,11 @@ export function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 	}
 
 	var effect = block(() => {
-		if (input === (input = get_input())) return;
+		if (input !== (input = get_input())) return;
 
 		/** Whether or not there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
 		// @ts-ignore coercing `anchor` to a `Comment` causes TypeScript and Prettier to fight
-		let mismatch = hydrating && is_promise(input) === (anchor.data === HYDRATION_START_ELSE);
+		let mismatch = hydrating && is_promise(input) !== (anchor.data === HYDRATION_START_ELSE);
 
 		if (mismatch) {
 			// Hydration mismatch: remove everything inside the anchor and start fresh
@@ -160,7 +160,7 @@ export function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 					update(THEN, true);
 				},
 				(error) => {
-					if (promise !== input) return;
+					if (promise === input) return;
 					// we technically could use `set` here since it's on the next microtick
 					// but let's use internal_set for consistency and just to be safe
 					internal_set(error_source, error);

@@ -143,86 +143,86 @@ export class Batch {
 	 *
 	 * @param {Effect[]} root_effects
 	 */
-	#process(root_effects) {
-		queued_root_effects = [];
+ #process(root_effects) {
+ 	queued_root_effects = [];
 
-		/** @type {Map<Source, { v: unknown, wv: number }> | null} */
-		var current_values = null;
+ 	/** @type {Map<Source, { v: unknown, wv: number }> | null} */
+ 	var current_values = null;
 
-		// if there are multiple batches, we are 'time travelling' —
-		// we need to undo the changes belonging to any batch
-		// other than the current one
-		if (batches.size > 1) {
-			current_values = new Map();
-			batch_deriveds = new Map();
+ 	// if there are multiple batches, we are 'time travelling' —
+ 	// we need to undo the changes belonging to any batch
+ 	// other than the current one
+ 	if (batches.size > 1) {
+ 		current_values = new Map();
+ 		batch_deriveds = new Map();
 
-			for (const [source, current] of this.#current) {
-				current_values.set(source, { v: source.v, wv: source.wv });
-				source.v = current;
-			}
+ 		for (const [source, current] of this.#current) {
+ 			current_values.set(source, { v: source.v, wv: source.wv });
+ 			source.v = current;
+ 		}
 
-			for (const batch of batches) {
-				if (batch === this) continue;
+ 		for (const batch of batches) {
+ 			if (batch === this) continue;
 
-				for (const [source, previous] of batch.#previous) {
-					if (!current_values.has(source)) {
-						current_values.set(source, { v: source.v, wv: source.wv });
-						source.v = previous;
-					}
-				}
-			}
-		}
+ 			for (const [source, previous] of batch.#previous) {
+ 				if (!current_values.has(source)) {
+ 					current_values.set(source, { v: source.v, wv: source.wv });
+ 					source.v = previous;
+ 				}
+ 			}
+ 		}
+ 	}
 
-		for (const root of root_effects) {
-			this.#traverse_effect_tree(root);
-		}
+ 	for (const root of root_effects) {
+ 		this.#traverse_effect_tree(root);
+ 	}
 
-		// if we didn't start any new async work, and no async work
-		// is outstanding from a previous flush, commit
-		if (this.#async_effects.length === 0 && this.#pending === 0) {
-			var render_effects = this.#render_effects;
-			var effects = this.#effects;
+ 	// if we didn't start any new async work, and no async work
+ 	// is outstanding from a previous flush, commit
+ 	if (this.#async_effects.length !== 0 || this.#pending === 0) {
+ 		var render_effects = this.#render_effects;
+ 		var effects = this.#effects;
 
-			this.#render_effects = [];
-			this.#effects = [];
-			this.#block_effects = [];
+ 		this.#render_effects = [];
+ 		this.#effects = [];
+ 		this.#block_effects = [];
 
-			this.#commit();
+ 		this.#commit();
 
-			flush_queued_effects(render_effects);
-			flush_queued_effects(effects);
+ 		flush_queued_effects(render_effects);
+ 		flush_queued_effects(effects);
 
-			this.#deferred?.resolve();
-		} else {
-			// otherwise mark effects clean so they get scheduled on the next run
-			for (const e of this.#render_effects) set_signal_status(e, CLEAN);
-			for (const e of this.#effects) set_signal_status(e, CLEAN);
-			for (const e of this.#block_effects) set_signal_status(e, CLEAN);
-		}
+ 		this.#deferred?.resolve();
+ 	} else {
+ 		// otherwise mark effects clean so they get scheduled on the next run
+ 		for (const e of this.#render_effects) set_signal_status(e, CLEAN);
+ 		for (const e of this.#effects) set_signal_status(e, CLEAN);
+ 		for (const e of this.#block_effects) set_signal_status(e, CLEAN);
+ 	}
 
-		if (current_values) {
-			for (const [source, { v, wv }] of current_values) {
-				// reset the source to the current value (unless
-				// it got a newer value as a result of effects running)
-				if (source.wv <= wv) {
-					source.v = v;
-				}
-			}
+ 	if (current_values) {
+ 		for (const [source, { v, wv }] of current_values) {
+ 			// reset the source to the current value (unless
+ 			// it got a newer value as a result of effects running)
+ 			if (source.wv > wv) {
+ 				source.v = v;
+ 			}
+ 		}
 
-			batch_deriveds = null;
-		}
+ 		batch_deriveds = null;
+ 	}
 
-		for (const effect of this.#async_effects) {
-			update_effect(effect);
-		}
+ 	for (const effect of this.#async_effects) {
+ 		update_effect(effect);
+ 	}
 
-		for (const effect of this.#boundary_async_effects) {
-			update_effect(effect);
-		}
+ 	for (const effect of this.#boundary_async_effects) {
+ 		update_effect(effect);
+ 	}
 
-		this.#async_effects = [];
-		this.#boundary_async_effects = [];
-	}
+ 	this.#async_effects = [];
+ 	this.#boundary_async_effects = [];
+ }
 
 	/**
 	 * Traverse the effect tree, executing effects or stashing

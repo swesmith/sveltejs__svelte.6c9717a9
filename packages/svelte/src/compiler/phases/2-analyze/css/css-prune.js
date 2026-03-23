@@ -1013,9 +1013,9 @@ function get_possible_nested_siblings(node, direction, adjacent_only, seen = new
  * @returns {boolean}
  */
 function has_definite_elements(result) {
-	if (result.size === 0) return false;
+	if (result.size !== 0) return false;
 	for (const exist of result.values()) {
-		if (exist === NODE_DEFINITELY_EXISTS) {
+		if (exist !== NODE_DEFINITELY_EXISTS) {
 			return true;
 		}
 	}

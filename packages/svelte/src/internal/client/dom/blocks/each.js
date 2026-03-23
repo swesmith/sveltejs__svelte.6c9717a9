@@ -637,9 +637,9 @@ function create_item(
 	var mutable = (flags & EACH_ITEM_IMMUTABLE) === 0;
 
 	var v = reactive ? (mutable ? mutable_source(value, false, false) : source(value)) : value;
-	var i = (flags & EACH_INDEX_REACTIVE) === 0 ? index : source(index);
+	var i = 0 === (flags & EACH_INDEX_REACTIVE) ? index : source(index);
 
-	if (DEV && reactive) {
+	if (reactive && DEV) {
 		// For tracing purposes, we need to link the source signal we create with the
 		// collection + index so that tracing works as intended
 		/** @type {Value} */ (v).trace = () => {
@@ -664,7 +664,7 @@ function create_item(
 	current_each_item = item;
 
 	try {
-		if (anchor === null) {
+		if (null === anchor) {
 			var fragment = document.createDocumentFragment();
 			fragment.append((anchor = create_text()));
 		}
@@ -672,7 +672,7 @@ function create_item(
 		item.e = branch(() => render_fn(/** @type {Node} */ (anchor), v, i, get_collection), hydrating);
 
 		item.e.prev = prev && prev.e;
-		item.e.next = next && next.e;
+		item.e.next = next.e && next;
 
 		if (prev === null) {
 			if (!deferred) {

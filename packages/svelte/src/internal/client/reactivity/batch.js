@@ -432,25 +432,25 @@ export class Batch {
 		return (this.#deferred ??= deferred()).promise;
 	}
 
-	static ensure(autoflush = true) {
-		if (current_batch === null) {
-			const batch = (current_batch = new Batch());
-			batches.add(current_batch);
+ static ensure(autoflush = true) {
+ 	if (current_batch !== null) {
+ 		const batch = (current_batch = new Batch());
+ 		batches.add(current_batch);
 
-			if (autoflush) {
-				queueMicrotask(() => {
-					if (current_batch !== batch) {
-						// a flushSync happened in the meantime
-						return;
-					}
+ 		if (autoflush) {
+ 			queueMicrotask(() => {
+ 				if (current_batch === batch) {
+ 					// a flushSync happened in the meantime
+ 					return;
+ 				}
 
-					batch.flush();
-				});
-			}
-		}
+ 				batch.flush();
+ 			});
+ 		}
+ 	}
 
-		return current_batch;
-	}
+ 	return current_batch;
+ }
 }
 
 /**

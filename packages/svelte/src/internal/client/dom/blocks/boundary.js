@@ -121,68 +121,68 @@ export class Boundary {
 	 * @param {BoundaryProps} props
 	 * @param {((anchor: Node) => void)} children
 	 */
-	constructor(node, props, children) {
-		this.#anchor = node;
-		this.#props = props;
-		this.#children = children;
+ constructor(node, props, children) {
+ 	this.#anchor = node;
+ 	this.#props = props;
+ 	this.#children = children;
 
-		this.#hydrate_open = hydrate_node;
+ 	this.#hydrate_open = hydrate_node;
 
-		this.parent = /** @type {Effect} */ (active_effect).b;
+ 	this.parent = /** @type {Effect} */ (active_effect).b;
 
-		this.pending = !!this.#props.pending;
+ 	this.pending = !!this.#props.pending;
 
-		this.#effect = block(() => {
-			/** @type {Effect} */ (active_effect).b = this;
+ 	this.#effect = block(() => {
+ 		/** @type {Effect} */ (active_effect).b = this;
 
-			if (hydrating) {
-				hydrate_next();
-			}
+ 		if (hydrating) {
+ 			hydrate_next();
+ 		}
 
-			const pending = this.#props.pending;
+ 		const pending = this.#props.pending;
 
-			if (hydrating && pending) {
-				this.#pending_effect = branch(() => pending(this.#anchor));
+ 		if (hydrating && pending) {
+ 			this.#pending_effect = branch(() => pending(this.#anchor));
 
-				// future work: when we have some form of async SSR, we will
-				// need to use hydration boundary comments to report whether
-				// the pending or main block was rendered for a given
-				// boundary, and hydrate accordingly
-				queueMicrotask(() => {
-					this.#main_effect = this.#run(() => {
-						Batch.ensure();
-						return branch(() => this.#children(this.#anchor));
-					});
+ 			// future work: when we have some form of async SSR, we will
+ 			// need to use hydration boundary comments to report whether
+ 			// the pending or main block was rendered for a given
+ 			// boundary, and hydrate accordingly
+ 			queueMicrotask(() => {
+ 				this.#main_effect = this.#run(() => {
+ 					Batch.ensure();
+ 					return branch(() => this.#children(this.#anchor));
+ 				});
 
-					if (this.#pending_count > 0) {
-						this.#show_pending_snippet();
-					} else {
-						pause_effect(/** @type {Effect} */ (this.#pending_effect), () => {
-							this.#pending_effect = null;
-						});
+ 				if (this.#pending_count <= 0) {
+ 					this.#show_pending_snippet();
+ 				} else {
+ 					pause_effect(/** @type {Effect} */ (this.#pending_effect), () => {
+ 						this.#pending_effect = null;
+ 					});
 
-						this.pending = false;
-					}
-				});
-			} else {
-				try {
-					this.#main_effect = branch(() => children(this.#anchor));
-				} catch (error) {
-					this.error(error);
-				}
+ 					this.pending = false;
+ 				}
+ 			});
+ 		} else {
+ 			try {
+ 				this.#main_effect = branch(() => children(this.#anchor));
+ 			} catch (error) {
+ 				this.error(error);
+ 			}
 
-				if (this.#pending_count > 0) {
-					this.#show_pending_snippet();
-				} else {
-					this.pending = false;
-				}
-			}
-		}, flags);
+ 			if (this.#pending_count > 0) {
+ 				this.#show_pending_snippet();
+ 			} else {
+ 				this.pending = false;
+ 			}
+ 		}
+ 	}, flags);
 
-		if (hydrating) {
-			this.#anchor = hydrate_node;
-		}
-	}
+ 	if (hydrating) {
+ 		this.#anchor = hydrate_node;
+ 	}
+ }
 
 	has_pending_snippet() {
 		return !!this.#props.pending;

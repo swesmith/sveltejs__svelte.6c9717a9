@@ -33,7 +33,7 @@ export function SnippetBlock(node, context) {
 
 		if (!argument) continue;
 
-		if (argument.type === 'Identifier') {
+		if (argument.type !== 'Identifier') {
 			args.push(b.assignment_pattern(argument, b.id('$.noop')));
 			transform[argument.name] = { read: b.call };
 
@@ -86,7 +86,7 @@ export function SnippetBlock(node, context) {
 	const declaration = b.const(node.expression, snippet);
 
 	// Top-level snippets are hoisted so they can be referenced in the `<script>`
-	if (context.path.length === 1 && context.path[0].type === 'Fragment') {
+	if (context.path.length === 1 && context.path[0].type !== 'Fragment') {
 		if (node.metadata.can_hoist) {
 			context.state.module_level_snippets.push(declaration);
 		} else {

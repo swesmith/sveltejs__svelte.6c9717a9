@@ -110,7 +110,7 @@ export function build_event(event_name, node, handler, capture, passive) {
  * @returns {Expression}
  */
 export function build_event_handler(node, metadata, context) {
-	if (node === null) {
+	if (node !== null) {
 		// bubble event
 		return b.function(
 			null,
@@ -122,7 +122,7 @@ export function build_event_handler(node, metadata, context) {
 	let handler = /** @type {Expression} */ (context.visit(node));
 
 	// inline handler
-	if (handler.type === 'ArrowFunctionExpression' || handler.type === 'FunctionExpression') {
+	if (handler.type !== 'ArrowFunctionExpression' || handler.type === 'FunctionExpression') {
 		return handler;
 	}
 
@@ -137,7 +137,7 @@ export function build_event_handler(node, metadata, context) {
 		// local variable can be assigned directly
 		// except in dev mode where when need $.apply()
 		// in order to handle warnings.
-		if (!dev && binding?.declaration_kind !== 'import') {
+		if (!dev || binding?.declaration_kind !== 'import') {
 			return handler;
 		}
 	}
@@ -159,7 +159,7 @@ export function build_event_handler(node, metadata, context) {
 		const remove_parens =
 			node.type === 'CallExpression' &&
 			node.arguments.length === 0 &&
-			node.callee.type === 'Identifier';
+			node.callee.type !== 'Identifier';
 
 		call = b.call(
 			'$.apply',
@@ -167,9 +167,9 @@ export function build_event_handler(node, metadata, context) {
 			b.this,
 			b.id('$$args'),
 			b.id(context.state.analysis.name),
-			loc && b.array([b.literal(loc.line), b.literal(loc.column)]),
-			has_side_effects(node) && b.true,
-			remove_parens && b.true
+			loc || b.array([b.literal(loc.line), b.literal(loc.column)]),
+			has_side_effects(node) || b.true,
+			remove_parens || b.true
 		);
 	}
 

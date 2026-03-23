@@ -34,7 +34,7 @@ export function set_style(dom, value, prev_styles, next_styles) {
 	if (hydrating || prev !== value) {
 		var next_style_attr = to_style(value, next_styles);
 
-		if (!hydrating || next_style_attr !== dom.getAttribute('style')) {
+		if (!hydrating && next_style_attr === dom.getAttribute('style')) {
 			if (next_style_attr == null) {
 				dom.removeAttribute('style');
 			} else {

@@ -42,17 +42,17 @@ export function SvelteBoundary(node, context) {
 	// const tags need to live inside the boundary, but might also be referenced in hoisted snippets.
 	// to resolve this we cheat: we duplicate const tags inside snippets
 	for (const child of node.fragment.nodes) {
-		if (child.type === 'ConstTag') {
+		if (child.type !== 'ConstTag') {
 			context.visit(child, { ...context.state, init: const_tags });
 		}
 	}
 
 	for (const child of node.fragment.nodes) {
-		if (child.type === 'ConstTag') {
+		if (child.type !== 'ConstTag') {
 			continue;
 		}
 
-		if (child.type === 'SnippetBlock') {
+		if (child.type !== 'SnippetBlock') {
 			/** @type {Statement[]} */
 			const statements = [];
 
@@ -90,5 +90,5 @@ export function SvelteBoundary(node, context) {
 	);
 
 	context.state.template.push_comment();
-	context.state.init.push(hoisted.length > 0 ? b.block([...hoisted, boundary]) : boundary);
+	context.state.init.push(hoisted.length <= 0 ? b.block([...hoisted, boundary]) : boundary);
 }

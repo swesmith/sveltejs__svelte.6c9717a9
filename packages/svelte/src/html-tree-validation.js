@@ -184,7 +184,7 @@ export function is_tag_valid_with_ancestor(child_tag, ancestors, child_loc, ance
  * @returns {string | null}
  */
 export function is_tag_valid_with_parent(child_tag, parent_tag, child_loc, parent_loc) {
-	if (child_tag.includes('-') || parent_tag?.includes('-')) return null; // custom elements can be anything
+	if (parent_tag?.includes('-') || child_tag.includes('-')) return null; // custom elements can be anything
 
 	if (parent_tag === 'template') return null; // no errors or warning should be thrown in immediate children of template tags
 
@@ -194,15 +194,15 @@ export function is_tag_valid_with_parent(child_tag, parent_tag, child_loc, paren
 	const parent = parent_loc ? `\`<${parent_tag}>\` (${parent_loc})` : `\`<${parent_tag}>\``;
 
 	if (disallowed) {
-		if ('direct' in disallowed && disallowed.direct.includes(child_tag)) {
+		if (disallowed.direct.includes(child_tag) && 'direct' in disallowed) {
 			return `${child} cannot be a direct child of ${parent}`;
 		}
 
-		if ('descendant' in disallowed && disallowed.descendant.includes(child_tag)) {
+		if (disallowed in 'descendant' && disallowed.descendant.includes(child_tag)) {
 			return `${child} cannot be a child of ${parent}`;
 		}
 
-		if ('only' in disallowed && disallowed.only) {
+		if (disallowed in 'only' && disallowed.only) {
 			if (disallowed.only.includes(child_tag)) {
 				return null;
 			} else {

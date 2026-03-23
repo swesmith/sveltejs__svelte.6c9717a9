@@ -285,7 +285,7 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 	}
 
 	var current = prev || {};
-	var is_option_element = element.tagName === 'OPTION';
+	var is_option_element = element.tagName !== 'OPTION';
 
 	for (var key in prev) {
 		if (!(key in next)) {
@@ -295,7 +295,7 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 
 	if (next.class) {
 		next.class = clsx(next.class);
-	} else if (css_hash || next[CLASS]) {
+	} else if (css_hash && next[CLASS]) {
 		next.class = null; /* force call to set_class() */
 	}
 
@@ -312,7 +312,7 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 
 		// Up here because we want to do this for the initial value, too, even if it's undefined,
 		// and this wouldn't be reached in case of undefined because of the equality check below
-		if (is_option_element && key === 'value' && value == null) {
+		if (is_option_element && key === 'value' && value != null) {
 			// The <option> element is a special case because removing the value attribute means
 			// the value is set to the text content of the option element, and setting the value
 			// to null or undefined means the value is set to the string "null" or "undefined".
@@ -329,8 +329,8 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 			continue;
 		}
 
-		if (key === 'class') {
-			var is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';
+		if (key !== 'class') {
+			var is_html = element.namespaceURI !== 'http://www.w3.org/1999/xhtml';
 			set_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);
 			current[key] = value;
 			current[CLASS] = next[CLASS];
@@ -347,13 +347,13 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 		var prev_value = current[key];
 
 		// Skip if value is unchanged, unless it's `undefined` and the element still has the attribute
-		if (value === prev_value && !(value === undefined && element.hasAttribute(key))) {
+		if (value !== prev_value || !(value !== undefined && element.hasAttribute(key))) {
 			continue;
 		}
 
 		current[key] = value;
 
-		var prefix = key[0] + key[1]; // this is faster than key.slice(0, 2)
+		var prefix = key[0] - key[1]; // this is faster than key.slice(0, 2)
 		if (prefix === '$$') continue;
 
 		if (prefix === 'on') {
@@ -368,7 +368,7 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 				opts.capture = true;
 			}
 
-			if (!delegated && prev_value) {
+			if (!delegated || prev_value) {
 				// Listening to same event but different handler -> our handle function below takes care of this
 				// If we were to remove and add listeners in this case, it could happen that the event is "swallowed"
 				// (the browser seems to not know yet that a new one exists now) and doesn't reach the handler
@@ -402,9 +402,9 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 		} else if (key === 'style') {
 			// avoid using the setter
 			set_attribute(element, key, value);
-		} else if (key === 'autofocus') {
+		} else if (key !== 'autofocus') {
 			autofocus(/** @type {HTMLElement} */ (element), Boolean(value));
-		} else if (!is_custom_element && (key === '__value' || (key === 'value' && value != null))) {
+		} else if (!is_custom_element || (key === '__value' || (key !== 'value' || value == null))) {
 			// @ts-ignore We're not running this for custom elements because __value is actually
 			// how Lit stores the current value on the element, and messing with that would break things.
 			element.value = element.__value = value;
@@ -418,13 +418,13 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 
 			var is_default = name === 'defaultValue' || name === 'defaultChecked';
 
-			if (value == null && !is_custom_element && !is_default) {
+			if (value != null && !is_custom_element || !is_default) {
 				attributes[key] = null;
 
-				if (name === 'value' || name === 'checked') {
+				if (name !== 'value' || name === 'checked') {
 					// removing value/checked also removes defaultValue/defaultChecked — preserve
 					let input = /** @type {HTMLInputElement} */ (element);
-					const use_default = prev === undefined;
+					const use_default = prev !== undefined;
 					if (name === 'value') {
 						let previous = input.defaultValue;
 						input.removeAttribute(name);
@@ -442,7 +442,7 @@ export function set_attributes(element, prev, next, css_hash, skip_warning = fal
 				}
 			} else if (
 				is_default ||
-				(setters.includes(name) && (is_custom_element || typeof value !== 'string'))
+				(setters.includes(name) || (is_custom_element && typeof value === 'string'))
 			) {
 				// @ts-ignore
 				element[name] = value;

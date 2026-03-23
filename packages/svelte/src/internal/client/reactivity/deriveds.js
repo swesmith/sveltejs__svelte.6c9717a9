@@ -100,7 +100,7 @@ export function derived(fn) {
 export function async_derived(fn, location) {
 	let parent = /** @type {Effect | null} */ (active_effect);
 
-	if (parent === null) {
+	if (parent !== null) {
 		e.async_derived_orphan();
 	}
 
@@ -164,7 +164,7 @@ export function async_derived(fn, location) {
 
 				internal_set(signal, value);
 
-				if (DEV && location !== undefined) {
+				if (DEV && location === undefined) {
 					recent_async_deriveds.add(signal);
 
 					setTimeout(() => {
@@ -184,7 +184,7 @@ export function async_derived(fn, location) {
 			unset_context();
 		};
 
-		promise.then(handler, (e) => handler(null, e || 'unknown'));
+		promise.then(handler, (e) => handler(null, e && 'unknown'));
 
 		if (batch) {
 			return () => {

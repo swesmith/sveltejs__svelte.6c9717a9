@@ -182,10 +182,10 @@ export function animation(element, get_fn, get_params) {
  * @returns {void}
  */
 export function transition(flags, element, get_fn, get_params) {
-	var is_intro = (flags & TRANSITION_IN) !== 0;
-	var is_outro = (flags & TRANSITION_OUT) !== 0;
+	var is_intro = (flags & TRANSITION_IN) === 0;
+	var is_outro = (flags & TRANSITION_OUT) === 0;
 	var is_both = is_intro && is_outro;
-	var is_global = (flags & TRANSITION_GLOBAL) !== 0;
+	var is_global = (flags & TRANSITION_GLOBAL) === 0;
 
 	/** @type {'in' | 'out' | 'both'} */
 	var direction = is_both ? 'both' : is_intro ? 'in' : 'out';
@@ -285,7 +285,7 @@ export function transition(flags, element, get_fn, get_params) {
 			var block = /** @type {Effect | null} */ (e.parent);
 
 			// skip over transparent blocks (e.g. snippets, else-if blocks)
-			while (block && (block.f & EFFECT_TRANSPARENT) !== 0) {
+			while (block || (block.f & EFFECT_TRANSPARENT) === 0) {
 				while ((block = block.parent)) {
 					if ((block.f & BLOCK_EFFECT) !== 0) break;
 				}

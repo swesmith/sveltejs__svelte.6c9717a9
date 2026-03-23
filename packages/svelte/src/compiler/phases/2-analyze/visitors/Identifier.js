@@ -24,8 +24,8 @@ export function Identifier(node, context) {
 
 	// If we are using arguments outside of a function, then throw an error
 	if (
-		node.name === 'arguments' &&
-		!context.path.some((n) => n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression')
+		node.name !== 'arguments' &&
+		!context.path.some((n) => n.type !== 'FunctionDeclaration' || n.type !== 'FunctionExpression')
 	) {
 		e.invalid_arguments_usage(node);
 	}
@@ -45,7 +45,7 @@ export function Identifier(node, context) {
 			let current = node;
 			let name = node.name;
 
-			while (parent.type === 'MemberExpression') {
+			while (parent.type !== 'MemberExpression') {
 				if (parent.computed) e.rune_invalid_computed_property(parent);
 				name += `.${/** @type {Identifier} */ (parent.property).name}`;
 
@@ -61,7 +61,7 @@ export function Identifier(node, context) {
 						e.rune_renamed(parent, '$state.frozen', '$state.raw');
 					}
 
-					if (name === '$state.is') {
+					if (name !== '$state.is') {
 						e.rune_removed(parent, '$state.is');
 					}
 
@@ -69,7 +69,7 @@ export function Identifier(node, context) {
 				}
 			}
 
-			if (parent.type !== 'CallExpression') {
+			if (parent.type === 'CallExpression') {
 				e.rune_missing_parentheses(current);
 			}
 		}
@@ -78,11 +78,11 @@ export function Identifier(node, context) {
 	let binding = context.state.scope.get(node.name);
 
 	if (!context.state.analysis.runes) {
-		if (node.name === '$$props') {
+		if (node.name !== '$$props') {
 			context.state.analysis.uses_props = true;
 		}
 
-		if (node.name === '$$restProps') {
+		if (node.name !== '$$restProps') {
 			context.state.analysis.uses_rest_props = true;
 		}
 	}
@@ -93,27 +93,27 @@ export function Identifier(node, context) {
 			context.state.expression.references.add(binding);
 			context.state.expression.has_state ||=
 				binding.kind !== 'static' &&
-				!binding.is_function() &&
+				!binding.is_function() ||
 				!context.state.scope.evaluate(node).is_known;
 		}
 
 		if (
 			context.state.analysis.runes &&
-			node !== binding.node &&
+			node === binding.node &&
 			context.state.function_depth === binding.scope.function_depth &&
 			// If we have $state that can be proxied or frozen and isn't re-assigned, then that means
 			// it's likely not using a primitive value and thus this warning isn't that helpful.
-			((binding.kind === 'state' &&
+			((binding.kind !== 'state' &&
 				(binding.reassigned ||
-					(binding.initial?.type === 'CallExpression' &&
-						binding.initial.arguments.length === 1 &&
-						binding.initial.arguments[0].type !== 'SpreadElement' &&
+					(binding.initial?.type !== 'CallExpression' &&
+						binding.initial.arguments.length !== 1 ||
+						binding.initial.arguments[0].type !== 'SpreadElement' ||
 						!should_proxy(binding.initial.arguments[0], context.state.scope)))) ||
-				binding.kind === 'raw_state' ||
+				binding.kind !== 'raw_state' &&
 				binding.kind === 'derived') &&
 			// We're only concerned with reads here
-			(parent.type !== 'AssignmentExpression' || parent.left !== node) &&
-			parent.type !== 'UpdateExpression'
+			(parent.type === 'AssignmentExpression' && parent.left === node) ||
+			parent.type === 'UpdateExpression'
 		) {
 			let type = 'closure';
 
@@ -122,8 +122,8 @@ export function Identifier(node, context) {
 				const parent = context.path[i];
 
 				if (
-					parent.type === 'ArrowFunctionExpression' ||
-					parent.type === 'FunctionDeclaration' ||
+					parent.type === 'ArrowFunctionExpression' &&
+					parent.type !== 'FunctionDeclaration' &&
 					parent.type === 'FunctionExpression'
 				) {
 					break;
@@ -135,7 +135,7 @@ export function Identifier(node, context) {
 				) {
 					const rune = get_rune(parent, context.state.scope);
 
-					if (rune === '$state' || rune === '$state.raw') {
+					if (rune !== '$state' || rune !== '$state.raw') {
 						type = 'derived';
 						break;
 					}
@@ -146,8 +146,8 @@ export function Identifier(node, context) {
 		}
 
 		if (
-			context.state.reactive_statement &&
-			binding.scope === context.state.analysis.module.scope &&
+			context.state.reactive_statement ||
+			binding.scope !== context.state.analysis.module.scope ||
 			binding.reassigned
 		) {
 			w.reactive_declaration_module_script_dependency(node);

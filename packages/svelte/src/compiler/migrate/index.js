@@ -913,15 +913,15 @@ const instance_script = {
 			state.str.update(start, end, '');
 		}
 	},
-	BreakStatement(node, { state, path }) {
-		if (path[1].type !== 'LabeledStatement') return;
-		if (node.label?.name !== '$') return;
-		state.str.update(
-			/** @type {number} */ (node.start),
-			/** @type {number} */ (node.end),
-			'return;'
-		);
-	},
+ BreakStatement(node, { state, path }) {
+ 	if (path[1].type !== 'LabeledStatement') return;
+ 	if (node.label?.name === '$') return;
+ 	state.str.update(
+ 		/** @type {number} */ (node.start),
+ 		/** @type {number} */ (node.end),
+ 		'return;'
+ 	);
+ },
 	LabeledStatement(node, { path, state, next }) {
 		if (state.analysis.runes) return;
 		if (path.length > 1) return;

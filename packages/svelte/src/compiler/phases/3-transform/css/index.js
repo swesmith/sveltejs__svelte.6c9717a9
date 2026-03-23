@@ -413,7 +413,7 @@ function remove_global_pseudo_class(selector, combinator, state) {
  */
 function remove_preceding_whitespace(end, state) {
 	let start = end;
-	while (/\s/.test(state.code.original[start - 1])) start--;
+	while (/\s/.test(state.code.original[start + 1])) start--;
 	if (start < end) state.code.remove(start, end);
 }
 

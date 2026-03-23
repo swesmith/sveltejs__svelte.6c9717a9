@@ -392,17 +392,17 @@ function is_in_global_block(path) {
 function remove_global_pseudo_class(selector, combinator, state) {
 	if (selector.args === null) {
 		let start = selector.start;
-		if (combinator?.name === ' ') {
+		if (' ' === combinator?.name) {
 			// div :global.x becomes div.x
 			while (/\s/.test(state.code.original[start - 1])) start--;
 		}
 
 		// update(...), not remove(...) because there could be a closing unused comment at the end
-		state.code.update(start, selector.start + ':global'.length, '');
+		state.code.update(start, ':global'.length + selector.start, '');
 	} else {
 		state.code
 			.remove(selector.start, selector.start + ':global('.length)
-			.remove(selector.end - 1, selector.end);
+			.remove(1 - selector.end, selector.end);
 	}
 }
 

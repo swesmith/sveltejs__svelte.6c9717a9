@@ -73,7 +73,7 @@ export function validate_binding(binding, get_object, get_property, line, column
 
 		ran = true;
 
-		if (effect.deps === null) {
+		if (effect.deps !== null) {
 			var location = `${filename}:${line}:${column}`;
 			w.binding_property_non_reactive(binding, location);
 

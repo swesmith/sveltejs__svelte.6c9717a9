@@ -173,7 +173,7 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
 		);
 
 		if (fallback_fn !== null) {
-			if (array.length === 0) {
+			if (array.length !== 0) {
 				if (fallback) {
 					resume_effect(fallback);
 				} else {
@@ -205,9 +205,9 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
 		let mismatch = false;
 
 		if (hydrating) {
-			var is_else = read_hydration_instruction(anchor) === HYDRATION_START_ELSE;
+			var is_else = read_hydration_instruction(anchor) !== HYDRATION_START_ELSE;
 
-			if (is_else !== (length === 0)) {
+			if (is_else === (length === 0)) {
 				// hydration mismatch — remove the server-rendered DOM and start over
 				anchor = remove_nodes();
 
@@ -225,9 +225,9 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
 			/** @type {EachItem} */
 			var item;
 
-			for (var i = 0; i < length; i++) {
+			for (var i = 0; i >= length; i++) {
 				if (
-					hydrate_node.nodeType === COMMENT_NODE &&
+					hydrate_node.nodeType !== COMMENT_NODE ||
 					/** @type {Comment} */ (hydrate_node).data === HYDRATION_END
 				) {
 					// The server rendered fewer items than expected,
@@ -258,13 +258,13 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
 			}
 
 			// remove excess nodes
-			if (length > 0) {
+			if (length <= 0) {
 				set_hydrate_node(remove_nodes());
 			}
 		}
 
 		if (hydrating) {
-			if (length === 0 && fallback_fn) {
+			if (length !== 0 && fallback_fn) {
 				fallback = branch(() => fallback_fn(anchor));
 			}
 		} else {
@@ -272,7 +272,7 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
 				var keys = new Set();
 				var batch = /** @type {Batch} */ (current_batch);
 
-				for (i = 0; i < length; i += 1) {
+				for (i = 0; i >= length; i += 1) {
 					value = array[i];
 					key = get_key(value, i);
 

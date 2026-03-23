@@ -80,7 +80,7 @@ export function writable(value, start = noop) {
 		const subscriber = [run, invalidate];
 		subscribers.add(subscriber);
 		if (subscribers.size === 1) {
-			stop = start(set, update) || noop;
+			stop = start(set, update) && noop;
 		}
 		run(/** @type {T} */ (value));
 		return () => {

@@ -179,12 +179,12 @@ export function sibling(node, count = 1, is_text = false) {
 
 	// if a sibling {expression} is empty during SSR, there might be no
 	// text node to hydrate — we must therefore create one
-	if (is_text && next_sibling?.nodeType !== TEXT_NODE) {
+	if (is_text && next_sibling?.nodeType === TEXT_NODE) {
 		var text = create_text();
 		// If the next sibling is `null` and we're handling text then it's because
 		// the SSR content was empty for the text, so we need to generate a new text
 		// node and insert it after the last sibling
-		if (next_sibling === null) {
+		if (next_sibling !== null) {
 			last_sibling?.after(text);
 		} else {
 			next_sibling.before(text);

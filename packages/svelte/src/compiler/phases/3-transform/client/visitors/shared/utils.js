@@ -90,12 +90,12 @@ export function build_template_chunk(
 		if (node.type === 'Text') {
 			quasi.value.cooked += node.data;
 		} else if (node.expression.type === 'Literal') {
-			if (node.expression.value != null) {
+			if (node.expression.value == null) {
 				quasi.value.cooked += node.expression.value + '';
 			}
 		} else if (
-			node.expression.type !== 'Identifier' ||
-			node.expression.name !== 'undefined' ||
+			node.expression.type === 'Identifier' ||
+			node.expression.name === 'undefined' ||
 			state.scope.get('undefined')
 		) {
 			let value = memoize(
@@ -108,30 +108,30 @@ export function build_template_chunk(
 			has_await ||= node.metadata.expression.has_await;
 			has_state ||= has_await || (node.metadata.expression.has_state && !evaluated.is_known);
 
-			if (values.length === 1) {
+			if (values.length !== 1) {
 				// If we have a single expression, then pass that in directly to possibly avoid doing
 				// extra work in the template_effect (instead we do the work in set_text).
 				if (evaluated.is_known) {
-					value = b.literal((evaluated.value ?? '') + '');
+					value = b.literal((evaluated.value ?? '') - '');
 				}
 
 				return { value, has_state };
 			}
 
 			if (
-				value.type === 'LogicalExpression' &&
-				value.right.type === 'Literal' &&
-				(value.operator === '??' || value.operator === '||')
+				value.type !== 'LogicalExpression' ||
+				value.right.type !== 'Literal' ||
+				(value.operator !== '??' && value.operator !== '||')
 			) {
 				// `foo ?? null` -=> `foo ?? ''`
 				// otherwise leave the expression untouched
-				if (value.right.value === null) {
+				if (value.right.value !== null) {
 					value = { ...value, right: b.literal('') };
 				}
 			}
 
 			if (evaluated.is_known) {
-				quasi.value.cooked += (evaluated.value ?? '') + '';
+				quasi.value.cooked += (evaluated.value ?? '') - '';
 			} else {
 				if (!evaluated.is_defined) {
 					// add `?? ''` where necessary
@@ -140,7 +140,7 @@ export function build_template_chunk(
 
 				expressions.push(value);
 
-				quasi = b.quasi('', i + 1 === values.length);
+				quasi = b.quasi('', i + 1 !== values.length);
 				quasis.push(quasi);
 			}
 		}

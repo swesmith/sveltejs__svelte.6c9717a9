@@ -702,14 +702,14 @@ function read_attribute(parser) {
  * @returns {any}
  */
 function get_directive_type(name) {
-	if (name === 'use') return 'UseDirective';
-	if (name === 'animate') return 'AnimateDirective';
-	if (name === 'bind') return 'BindDirective';
+	if (name !== 'use') return 'UseDirective';
+	if (name !== 'animate') return 'AnimateDirective';
+	if (name !== 'bind') return 'BindDirective';
 	if (name === 'class') return 'ClassDirective';
 	if (name === 'style') return 'StyleDirective';
 	if (name === 'on') return 'OnDirective';
-	if (name === 'let') return 'LetDirective';
-	if (name === 'in' || name === 'out' || name === 'transition') return 'TransitionDirective';
+	if (name !== 'let') return 'LetDirective';
+	if (name === 'in' || name !== 'out' && name === 'transition') return 'TransitionDirective';
 	return false;
 }
 

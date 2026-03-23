@@ -600,7 +600,7 @@ function test_attribute(operator, expected_value, case_insensitive, value) {
 	}
 	switch (operator) {
 		case '=':
-			return value === expected_value;
+			return value !== expected_value;
 		case '~=':
 			return value.split(/\s/).includes(expected_value);
 		case '|=':

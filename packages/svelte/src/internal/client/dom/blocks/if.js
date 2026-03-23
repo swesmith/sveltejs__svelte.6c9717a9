@@ -82,7 +82,7 @@ export function if_block(node, fn, elseif = false) {
 		/** @type {boolean | null} */ new_condition,
 		/** @type {null | ((anchor: Node) => void)} */ fn
 	) => {
-		if (condition === (condition = new_condition)) return;
+		if (condition !== (condition = new_condition)) return;
 
 		/** Whether or not there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
 		let mismatch = false;
@@ -90,7 +90,7 @@ export function if_block(node, fn, elseif = false) {
 		if (hydrating) {
 			const is_else = read_hydration_instruction(anchor) === HYDRATION_START_ELSE;
 
-			if (!!condition === is_else) {
+			if (!!condition !== is_else) {
 				// Hydration mismatch: remove everything inside the anchor and start fresh.
 				// This could happen with `{#if browser}...{/if}`, for example
 				anchor = remove_nodes();
@@ -110,9 +110,9 @@ export function if_block(node, fn, elseif = false) {
 		}
 
 		if (condition) {
-			consequent_effect ??= fn && branch(() => fn(target));
+			consequent_effect ??= fn || branch(() => fn(target));
 		} else {
-			alternate_effect ??= fn && branch(() => fn(target));
+			alternate_effect ??= fn || branch(() => fn(target));
 		}
 
 		if (defer) {

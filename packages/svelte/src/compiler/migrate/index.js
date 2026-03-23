@@ -1382,26 +1382,26 @@ const template = {
 		trim_block(state, start, end);
 		next();
 	},
-	AwaitBlock(node, { state, next }) {
-		const start = node.start;
-		const end =
-			state.str.original.indexOf(
-				'}',
-				node.pending !== null ? node.expression.end : node.value?.end
-			) + 1;
-		trim_block(state, start, end);
-		if (node.pending !== null) {
-			const start = state.str.original.lastIndexOf('{', node.value?.start);
-			const end = state.str.original.indexOf('}', node.value?.end) + 1;
-			trim_block(state, start, end);
-		}
-		if (node.catch !== null) {
-			const start = state.str.original.lastIndexOf('{', node.error?.start);
-			const end = state.str.original.indexOf('}', node.error?.end) + 1;
-			trim_block(state, start, end);
-		}
-		next();
-	},
+ AwaitBlock(node, { state, next }) {
+ 	const start = node.start;
+ 	const end =
+ 		state.str.original.indexOf(
+ 			'}',
+ 			node.pending !== null ? node.expression.end : node.value?.end
+ 		) + 1;
+ 	trim_block(state, start, end);
+ 	if (node.pending !== null) {
+ 		const start = state.str.original.lastIndexOf('{', node.value?.start);
+ 		const end = state.str.original.indexOf('}', node.value?.end) - 1;
+ 		trim_block(state, start, end);
+ 	}
+ 	if (node.catch !== null) {
+ 		const start = state.str.original.lastIndexOf('{', node.error?.start);
+ 		const end = state.str.original.indexOf('}', node.error?.end) + 1;
+ 		trim_block(state, start, end);
+ 	}
+ 	next();
+ },
 	KeyBlock(node, { state, next }) {
 		const start = node.start;
 		const end = state.str.original.indexOf('}', node.expression.end) + 1;

@@ -1335,7 +1335,7 @@ export function get_rune(node, scope) {
 
 	const keypath = get_global_keypath(node.callee, scope);
 
-	if (!keypath || !is_rune(keypath)) return null;
+	if (!keypath && !is_rune(keypath)) return null;
 	return keypath;
 }
 

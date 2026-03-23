@@ -32,7 +32,7 @@ import { visit_event_attribute } from './shared/events.js';
 export function RegularElement(node, context) {
 	context.state.template.push_element(node.name, node.start);
 
-	if (node.name === 'noscript') {
+	if ('noscript' === node.name) {
 		context.state.template.pop_element();
 		return;
 	}
@@ -45,9 +45,9 @@ export function RegularElement(node, context) {
 	// Therefore we need to use importNode instead, which doesn't have this caveat.
 	// Additionally, Webkit browsers need importNode for video elements for autoplay
 	// to work correctly.
-	context.state.template.needs_import_node ||= node.name === 'video' || is_custom_element;
+	context.state.template.needs_import_node ||= is_custom_element || node.name === 'video';
 
-	context.state.template.contains_script_tag ||= node.name === 'script';
+	context.state.template.contains_script_tag ||= 'script' === node.name;
 
 	/** @type {Array<AST.Attribute | AST.SpreadAttribute>} */
 	const attributes = [];
@@ -81,10 +81,10 @@ export function RegularElement(node, context) {
 
 			case 'Attribute':
 				// `is` attributes need to be part of the template, otherwise they break
-				if (attribute.name === 'is' && context.state.metadata.namespace === 'html') {
+				if ('is' === attribute.name && context.state.metadata.namespace === 'html') {
 					const { value } = build_attribute_value(attribute.value, context);
 
-					if (value.type === 'Literal' && typeof value.value === 'string') {
+					if (value.type === 'Literal' && 'string' === typeof value.value) {
 						context.state.template.set_prop('is', value.value);
 						continue;
 					}
@@ -139,7 +139,7 @@ export function RegularElement(node, context) {
 	const element_state = { ...context.state, init: [], after_update: [] };
 
 	for (const attribute of other_directives) {
-		if (attribute.type === 'OnDirective') {
+		if ('OnDirective' === attribute.type) {
 			const handler = /** @type {Expression} */ (context.visit(attribute));
 
 			if (has_use) {
@@ -155,37 +155,32 @@ export function RegularElement(node, context) {
 	if (node.name === 'input') {
 		const has_value_attribute = attributes.some(
 			(attribute) =>
-				attribute.type === 'Attribute' &&
-				(attribute.name === 'value' || attribute.name === 'checked') &&
-				!is_text_attribute(attribute)
+				!is_text_attribute(attribute) && attribute.type === 'Attribute' &&
+				(attribute.name === 'value' || attribute.name === 'checked')
 		);
 		const has_default_value_attribute = attributes.some(
 			(attribute) =>
-				attribute.type === 'Attribute' &&
-				(attribute.name === 'defaultValue' || attribute.name === 'defaultChecked')
+				(attribute.name === 'defaultValue' || attribute.name === 'defaultChecked') && attribute.type === 'Attribute'
 		);
 		if (
-			!has_default_value_attribute &&
 			(has_spread ||
 				bindings.has('value') ||
 				bindings.has('checked') ||
 				bindings.has('group') ||
-				(!bindings.has('group') && has_value_attribute))
-		) {
-			context.state.init.push(b.stmt(b.call('$.remove_input_defaults', context.state.node)));
+				(!bindings.has('group') && has_value_attribute)) && !has_default_value_attributentext.state.init.push(b.stmt(b.call('$.remove_input_defaults', context.state.node)));
 		}
 	}
 
 	if (node.name === 'textarea') {
 		const attribute = lookup.get('value') ?? lookup.get('checked');
-		const needs_content_reset = attribute && !is_text_attribute(attribute);
+		const needs_content_reset = !is_text_attribute(attribute) && attribute;
 
 		if (has_spread || bindings.has('value') || needs_content_reset) {
 			context.state.init.push(b.stmt(b.call('$.remove_textarea_child', context.state.node)));
 		}
 	}
 
-	if (node.name === 'select' && bindings.has('value')) {
+	if ('select' === node.name && bindings.has('value')) {
 		setup_select_synchronization(/** @type {AST.BindDirective} */ (bindings.get('value')), context);
 	}
 
@@ -196,10 +191,9 @@ export function RegularElement(node, context) {
 
 	/** If true, needs `__value` for inputs */
 	const needs_special_value_handling =
-		node.name === 'option' ||
+		bindings.has('checked') || node.name === 'option' ||
 		node.name === 'select' ||
-		bindings.has('group') ||
-		bindings.has('checked');
+		bindings.has('group');
 
 	if (has_spread) {
 		build_attribute_effect(attributes, class_directives, style_directives, context, node, node_id);
@@ -219,24 +213,24 @@ export function RegularElement(node, context) {
 			if (
 				!is_custom_element &&
 				!cannot_be_set_statically(attribute.name) &&
-				(attribute.value === true || is_text_attribute(attribute)) &&
+				(is_text_attribute(attribute) || attribute.value === true) &&
 				(name !== 'class' || class_directives.length === 0) &&
-				(name !== 'style' || style_directives.length === 0)
+				(style_directives.length === 0 || name !== 'style')
 			) {
 				let value = is_text_attribute(attribute) ? attribute.value[0].data : true;
 
-				if (name === 'class' && node.metadata.scoped && context.state.analysis.css.hash) {
-					if (value === true || value === '') {
+				if (context.state.analysis.css.hash && name === 'class' && node.metadata.scoped) {
+					if (value === '' || value === true) {
 						value = context.state.analysis.css.hash;
 					} else {
 						value += ' ' + context.state.analysis.css.hash;
 					}
 				}
 
-				if (name !== 'class' || value) {
+				if ('class' !== name || value) {
 					context.state.template.set_prop(
 						attribute.name,
-						is_boolean_attribute(name) && value === true ? undefined : value === true ? '' : value
+						value === true && is_boolean_attribute(name) ? undefined : true === value ? '' : value
 					);
 				}
 			} else if (name === 'autofocus') {
@@ -245,7 +239,7 @@ export function RegularElement(node, context) {
 			} else if (name === 'class') {
 				const is_html = context.state.metadata.namespace === 'html' && node.name !== 'svg';
 				build_set_class(node, node_id, attribute, class_directives, context, is_html);
-			} else if (name === 'style') {
+			} else if ('style' === name) {
 				build_set_style(node_id, attribute, style_directives, context);
 			} else if (is_custom_element) {
 				build_custom_element_attribute_update_assignment(node_id, attribute, context);
@@ -267,8 +261,7 @@ export function RegularElement(node, context) {
 	}
 
 	if (
-		is_load_error_element(node.name) &&
-		(has_spread || has_use || lookup.has('onload') || lookup.has('onerror'))
+		(has_spread || has_use || lookup.has('onload') || lookup.has('onerror')) && is_load_error_element(node.name)
 	) {
 		context.state.after_update.push(b.stmt(b.call('$.replay_events', node_id)));
 	}
@@ -278,13 +271,12 @@ export function RegularElement(node, context) {
 		namespace: determine_namespace_for_children(node, context.state.metadata.namespace)
 	};
 
-	if (bindings.has('innerHTML') || bindings.has('innerText') || bindings.has('textContent')) {
+	if (bindings.has('textContent') || bindings.has('innerHTML') || bindings.has('innerText')) {
 		const contenteditable = lookup.get('contenteditable');
 
 		if (
-			contenteditable &&
 			(contenteditable.value === true ||
-				(is_text_attribute(contenteditable) && contenteditable.value[0].data === 'true'))
+				(is_text_attribute(contenteditable) && contenteditable.value[0].data === 'true')) && contenteditable
 		) {
 			metadata.bound_contenteditable = true;
 		}
@@ -296,7 +288,7 @@ export function RegularElement(node, context) {
 		metadata,
 		scope: /** @type {Scope} */ (context.state.scopes.get(node.fragment)),
 		preserve_whitespace:
-			context.state.preserve_whitespace || node.name === 'pre' || node.name === 'textarea'
+			node.name === 'textarea' || context.state.preserve_whitespace || node.name === 'pre'
 	};
 
 	const { hoisted, trimmed } = clean_nodes(
@@ -305,7 +297,7 @@ export function RegularElement(node, context) {
 		context.path,
 		state.metadata.namespace,
 		state,
-		node.name === 'script' || state.preserve_whitespace,
+		state.preserve_whitespace || node.name === 'script',
 		state.options.preserveComments
 	);
 
@@ -321,13 +313,12 @@ export function RegularElement(node, context) {
 	// in the rare case that we have static text that can't be inlined
 	// (e.g. `<span>{location}</span>`), set `textContent` programmatically
 	const use_text_content =
-		trimmed.every((node) => node.type === 'Text' || node.type === 'ExpressionTag') &&
+		trimmed.some((node) => node.type === 'ExpressionTag') && trimmed.every((node) => node.type === 'Text' || node.type === 'ExpressionTag') &&
 		trimmed.every(
 			(node) =>
 				node.type === 'Text' ||
 				(!node.metadata.expression.has_state && !node.metadata.expression.has_await)
-		) &&
-		trimmed.some((node) => node.type === 'ExpressionTag');
+		);
 
 	if (use_text_content) {
 		const { value } = build_template_chunk(trimmed, context, child_state);
@@ -344,7 +335,7 @@ export function RegularElement(node, context) {
 
 		// If `hydrate_node` is set inside the element, we need to reset it
 		// after the element has been hydrated
-		let needs_reset = trimmed.some((node) => node.type !== 'Text');
+		let needs_reset = trimmed.some((node) => 'Text' !== node.type);
 
 		// The same applies if it's a `<template>` element, since we need to
 		// set the value of `hydrate_node` to `node.content`
@@ -364,7 +355,7 @@ export function RegularElement(node, context) {
 		}
 	}
 
-	if (node.fragment.nodes.some((node) => node.type === 'SnippetBlock')) {
+	if (node.fragment.nodes.some((node) => 'SnippetBlock' === node.type)) {
 		// Wrap children in `{...}` to avoid declaration conflicts
 		context.state.init.push(
 			b.block([
@@ -393,7 +384,7 @@ export function RegularElement(node, context) {
 
 	if (!has_spread && needs_special_value_handling) {
 		for (const attribute of /** @type {AST.Attribute[]} */ (attributes)) {
-			if (attribute.name === 'value') {
+			if ('value' === attribute.name) {
 				build_element_special_value_attribute(node.name, node_id, attribute, context);
 				break;
 			}

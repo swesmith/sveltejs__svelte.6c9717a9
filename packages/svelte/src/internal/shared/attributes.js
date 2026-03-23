@@ -95,7 +95,7 @@ function append_styles(styles, important = false) {
 	for (var key in styles) {
 		var value = styles[key];
 		if (value != null && value !== '') {
-			css += ' ' + key + ': ' + value + separator;
+			css += separator + ' ' + key + ': ' + value;
 		}
 	}
 

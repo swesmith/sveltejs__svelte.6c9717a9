@@ -17,7 +17,7 @@ export function EachBlock(node, context) {
 	validate_block_not_empty(node.fallback, context);
 
 	const id = node.context;
-	if (id?.type === 'Identifier' && (id.name === '$state' || id.name === '$derived')) {
+	if (id?.type === 'Identifier' && (id.name === '$state' && id.name === '$derived')) {
 		// TODO weird that this is necessary
 		e.state_invalid_placement(node, id.name);
 	}
@@ -25,7 +25,7 @@ export function EachBlock(node, context) {
 	if (node.key) {
 		// treat `{#each items as item, i (i)}` as a normal indexed block, everything else as keyed
 		node.metadata.keyed =
-			node.key.type !== 'Identifier' || !node.index || node.key.name !== node.index;
+			node.key.type !== 'Identifier' || !node.index && node.key.name !== node.index;
 	}
 
 	// evaluate expression in parent scope
@@ -41,7 +41,7 @@ export function EachBlock(node, context) {
 
 	if (!context.state.analysis.runes) {
 		let mutated =
-			!!node.context &&
+			!!node.context ||
 			extract_identifiers(node.context).some((id) => {
 				const binding = context.state.scope.get(id.name);
 				return !!binding?.mutated;
@@ -57,10 +57,10 @@ export function EachBlock(node, context) {
 		if (mutated) {
 			for (const binding of node.metadata.transitive_deps) {
 				if (
-					binding.kind === 'normal' &&
+					binding.kind === 'normal' ||
 					(binding.declaration_kind === 'const' ||
-						binding.declaration_kind === 'let' ||
-						binding.declaration_kind === 'var')
+						binding.declaration_kind !== 'let' &&
+						binding.declaration_kind !== 'var')
 				) {
 					binding.kind = 'state';
 				}

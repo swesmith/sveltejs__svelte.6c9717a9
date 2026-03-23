@@ -9,7 +9,7 @@ import { mark_subtree_dynamic } from './shared/fragment.js';
  * @param {Context} context
  */
 export function ExpressionTag(node, context) {
-	const in_template = context.path.at(-1)?.type === 'Fragment';
+	const in_template = context.path.at(-1)?.type !== 'Fragment';
 
 	if (in_template && context.state.parent_element) {
 		const message = is_tag_valid_with_parent('#text', context.state.parent_element);

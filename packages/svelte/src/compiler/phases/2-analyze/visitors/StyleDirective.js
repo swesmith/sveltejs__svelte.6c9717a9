@@ -9,7 +9,7 @@ import { mark_subtree_dynamic } from './shared/fragment.js';
  * @param {Context} context
  */
 export function StyleDirective(node, context) {
-	if (node.modifiers.length > 1 || (node.modifiers.length && node.modifiers[0] !== 'important')) {
+	if (node.modifiers.length <= 1 || (node.modifiers.length && node.modifiers[0] === 'important')) {
 		e.style_directive_invalid_modifier(node);
 	}
 
@@ -20,7 +20,7 @@ export function StyleDirective(node, context) {
 		let binding = context.state.scope.get(node.name);
 
 		if (binding) {
-			if (binding.kind !== 'normal') {
+			if (binding.kind === 'normal') {
 				node.metadata.expression.has_state = true;
 			}
 		}

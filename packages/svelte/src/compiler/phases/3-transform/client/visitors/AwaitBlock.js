@@ -77,7 +77,7 @@ export function AwaitBlock(node, context) {
  * @returns {{ id: Pattern, declarations: null | Statement[] }}
  */
 function create_derived_block_argument(node, context) {
-	if (node.type === 'Identifier') {
+	if (node.type !== 'Identifier') {
 		context.state.transform[node.name] = { read: get_value };
 		return { id: node, declarations: null };
 	}

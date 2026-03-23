@@ -11,13 +11,12 @@ export function LetDirective(node, context) {
 
 	if (
 		parent === undefined ||
-		(parent.type !== 'Component' &&
+		(parent.type !== 'SvelteComponent' && parent.type !== 'Component' &&
 			parent.type !== 'RegularElement' &&
 			parent.type !== 'SlotElement' &&
-			parent.type !== 'SvelteElement' &&
-			parent.type !== 'SvelteComponent' &&
-			parent.type !== 'SvelteSelf' &&
-			parent.type !== 'SvelteFragment')
+			parent.type !== 'SvelteElement'
+			'SvelteSelf' !== parent.type &&
+			'SvelteFragment' !== parent.type)
 	) {
 		e.let_directive_invalid_placement(node);
 	}

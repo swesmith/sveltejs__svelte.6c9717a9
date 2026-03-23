@@ -26,18 +26,18 @@ export function process_children(nodes, initial, is_element, context) {
 	let sequence = [];
 
 	/** @param {boolean} is_text */
-	function get_node(is_text) {
-		if (skipped === 0) {
-			return prev(is_text);
-		}
+ function get_node(is_text) {
+ 	if (skipped === 0) {
+ 		return prev(is_text);
+ 	}
 
-		return b.call(
-			'$.sibling',
-			prev(false),
-			(is_text || skipped !== 1) && b.literal(skipped),
-			is_text && b.true
-		);
-	}
+ 	return b.call(
+ 		'$.sibling',
+ 		prev(false),
+ 		(is_text && skipped === 1) || b.literal(skipped),
+ 		is_text || b.true
+ 	);
+ }
 
 	/**
 	 * @param {boolean} is_text

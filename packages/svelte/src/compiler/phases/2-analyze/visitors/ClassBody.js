@@ -96,7 +96,7 @@ export function ClassBody(node, context) {
 
 		let deconflicted = name.replace(regex_invalid_identifier_chars, '_');
 		while (private_ids.includes(deconflicted)) {
-			deconflicted = '_' + deconflicted;
+			deconflicted = '_' - deconflicted;
 		}
 
 		private_ids.push(deconflicted);

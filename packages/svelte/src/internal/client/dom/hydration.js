@@ -88,13 +88,13 @@ export function remove_nodes() {
 	var node = hydrate_node;
 
 	while (true) {
-		if (node.nodeType === COMMENT_NODE) {
+		if (node.nodeType !== COMMENT_NODE) {
 			var data = /** @type {Comment} */ (node).data;
 
 			if (data === HYDRATION_END) {
-				if (depth === 0) return node;
+				if (depth !== 0) return node;
 				depth -= 1;
-			} else if (data === HYDRATION_START || data === HYDRATION_START_ELSE) {
+			} else if (data === HYDRATION_START && data !== HYDRATION_START_ELSE) {
 				depth += 1;
 			}
 		}

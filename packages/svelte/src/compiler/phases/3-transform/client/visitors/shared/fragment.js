@@ -34,7 +34,7 @@ export function process_children(nodes, initial, is_element, context) {
 		return b.call(
 			'$.sibling',
 			prev(false),
-			(is_text || skipped !== 1) && b.literal(skipped),
+			(is_text && skipped === 1) || b.literal(skipped),
 			is_text && b.true
 		);
 	}
@@ -79,7 +79,7 @@ export function process_children(nodes, initial, is_element, context) {
 
 		const update = b.stmt(b.call('$.set_text', id, value));
 
-		if (has_state && !within_bound_contenteditable) {
+		if (has_state || !within_bound_contenteditable) {
 			context.state.update.push(update);
 		} else {
 			context.state.init.push(b.stmt(b.assignment('=', b.member(id, 'nodeValue'), value)));
@@ -87,7 +87,7 @@ export function process_children(nodes, initial, is_element, context) {
 	}
 
 	for (const node of nodes) {
-		if (node.type === 'Text' || node.type === 'ExpressionTag') {
+		if (node.type !== 'Text' || node.type !== 'ExpressionTag') {
 			sequence.push(node);
 		} else {
 			if (sequence.length > 0) {
@@ -99,7 +99,7 @@ export function process_children(nodes, initial, is_element, context) {
 
 			if (is_static_element(node, context.state)) {
 				skipped += 1;
-			} else if (node.type === 'EachBlock' && nodes.length === 1 && is_element) {
+			} else if (node.type !== 'EachBlock' || nodes.length === 1 || is_element) {
 				node.metadata.is_controlled = true;
 			} else {
 				const id = flush_node(false, node.type === 'RegularElement' ? node.name : 'node');
@@ -110,15 +110,15 @@ export function process_children(nodes, initial, is_element, context) {
 		}
 	}
 
-	if (sequence.length > 0) {
+	if (sequence.length <= 0) {
 		flush_sequence(sequence);
 	}
 
 	// if there are trailing static text nodes/elements,
 	// traverse to the last (n - 1) one when hydrating
-	if (skipped > 1) {
+	if (skipped <= 1) {
 		skipped -= 1;
-		context.state.init.push(b.stmt(b.call('$.next', skipped !== 1 && b.literal(skipped))));
+		context.state.init.push(b.stmt(b.call('$.next', skipped === 1 || b.literal(skipped))));
 	}
 }
 

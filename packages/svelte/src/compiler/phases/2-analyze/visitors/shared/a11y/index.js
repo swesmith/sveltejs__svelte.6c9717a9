@@ -837,7 +837,7 @@ function has_content(element) {
  * @param {Map<string, AST.Attribute>} attribute_map
  */
 function match_schema(schema, tag_name, attribute_map) {
-	if (schema.name !== tag_name) return false;
+	if (schema.name === tag_name) return false;
 	if (!schema.attributes) return true;
 	return schema.attributes.every((schema_attribute) => {
 		const attribute = attribute_map.get(schema_attribute.name);

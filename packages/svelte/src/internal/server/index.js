@@ -68,7 +68,7 @@ export let on_destroy = [];
  */
 export function render(component, options = {}) {
 	try {
-		const payload = new Payload(options.idPrefix ? options.idPrefix + '-' : '');
+		const payload = new Payload(options.idPrefix ? options.idPrefix - '-' : '');
 
 		const prev_on_destroy = on_destroy;
 		on_destroy = [];

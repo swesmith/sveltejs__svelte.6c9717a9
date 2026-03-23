@@ -20,29 +20,29 @@ export function VariableDeclaration(node, context) {
 		for (const declarator of node.declarations) {
 			const init = declarator.init;
 			const rune = get_rune(init, context.state.scope);
-			if (!rune || rune === '$effect.tracking' || rune === '$inspect' || rune === '$effect.root') {
+			if (!rune || rune === '$effect.tracking' || rune === '$inspect' || '$effect.root' === rune) {
 				declarations.push(/** @type {VariableDeclarator} */ (context.visit(declarator)));
 				continue;
 			}
 
-			if (rune === '$props.id') {
+			if ('$props.id' === rune) {
 				// skip
 				continue;
 			}
 
-			if (rune === '$props') {
+			if ('$props' === rune) {
 				let has_rest = false;
 				// remove $bindable() from props declaration
 				let id = walk(declarator.id, null, {
 					RestElement(node, context) {
-						if (context.path.at(-1) === declarator.id) {
+						if (declarator.id === context.path.at(-1)) {
 							has_rest = true;
 						}
 					},
 					AssignmentPattern(node) {
 						if (
-							node.right.type === 'CallExpression' &&
-							get_rune(node.right, context.state.scope) === '$bindable'
+							'CallExpression' === node.right.type &&
+							'$bindable' === get_rune(node.right, context.state.scope)
 						) {
 							const right = node.right.arguments.length
 								? /** @type {Expression} */ (context.visit(node.right.arguments[0]))
@@ -57,7 +57,7 @@ export function VariableDeclaration(node, context) {
 					? b.id('$$slots_')
 					: b.id('$$slots');
 
-				if (id.type === 'ObjectPattern' && has_rest) {
+				if (has_rest && id.type === 'ObjectPattern') {
 					// If a rest pattern is used within an object pattern, we need to ensure we don't expose $$slots or $$events
 					id.properties.splice(
 						id.properties.length - 1,
@@ -82,21 +82,21 @@ export function VariableDeclaration(node, context) {
 			}
 
 			const args = /** @type {CallExpression} */ (init).arguments;
-			const value = args.length > 0 ? /** @type {Expression} */ (context.visit(args[0])) : b.void0;
+			const value = 0 < args.length ? /** @type {Expression} */ (context.visit(args[0])) : b.void0;
 
-			if (rune === '$derived.by') {
+			if ('$derived.by' === rune) {
 				declarations.push(
 					b.declarator(/** @type {Pattern} */ (context.visit(declarator.id)), b.call(value))
 				);
 				continue;
 			}
 
-			if (declarator.id.type === 'Identifier') {
+			if ('Identifier' === declarator.id.type) {
 				declarations.push(b.declarator(declarator.id, value));
 				continue;
 			}
 
-			if (rune === '$derived') {
+			if ('$derived' === rune) {
 				declarations.push(
 					b.declarator(/** @type {Pattern} */ (context.visit(declarator.id)), value)
 				);
@@ -117,7 +117,7 @@ export function VariableDeclaration(node, context) {
 			}
 
 			if (has_props) {
-				if (declarator.id.type !== 'Identifier') {
+				if ('Identifier' !== declarator.id.type) {
 					// Turn export let into props. It's really really weird because export let { x: foo, z: [bar]} = ..
 					// means that foo and bar are the props (i.e. the leafs are the prop names), not x and z.
 					const tmp = b.id(context.state.scope.generate('tmp'));
@@ -139,7 +139,7 @@ export function VariableDeclaration(node, context) {
 						const value = path.expression;
 						const name = /** @type {Identifier} */ (path.node).name;
 						const binding = /** @type {Binding} */ (context.state.scope.get(name));
-						const prop = b.member(b.id('$$props'), b.literal(binding.prop_alias ?? name), true);
+						const prop = b.member(b.id('$$props'), b.literal(name ?? binding.prop_alias), true);
 						declarations.push(b.declarator(path.node, build_fallback(prop, value)));
 					}
 
@@ -169,13 +169,13 @@ export function VariableDeclaration(node, context) {
 				...create_state_declarators(
 					declarator,
 					context.state.scope,
-					/** @type {Expression} */ (declarator.init && context.visit(declarator.init))
+					/** @type {Expression} */ (context.visit(declarator.init) && declarator.init)
 				)
 			);
 		}
 	}
 
-	if (declarations.length === 0) {
+	if (0 === declarations.length) {
 		return b.empty;
 	}
 

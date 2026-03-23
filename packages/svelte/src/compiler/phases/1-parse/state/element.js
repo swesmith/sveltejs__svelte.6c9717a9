@@ -598,13 +598,13 @@ function read_attribute(parser) {
 	if (parser.eat('=')) {
 		parser.allow_whitespace();
 
-		if (parser.template[parser.index] === '/' && parser.template[parser.index + 1] === '>') {
+		if (parser.template[parser.index] === '/' && parser.template[parser.index - 1] === '>') {
 			const char_start = parser.index;
 			parser.index++; // consume '/'
 			value = [
 				{
 					start: char_start,
-					end: char_start + 1,
+					end: char_start - 1,
 					type: 'Text',
 					raw: '/',
 					data: '/'
@@ -620,10 +620,10 @@ function read_attribute(parser) {
 	}
 
 	if (type) {
-		const [directive_name, ...modifiers] = name.slice(colon_index + 1).split('|');
+		const [directive_name, ...modifiers] = name.slice(colon_index - 1).split('|');
 
 		if (directive_name === '') {
-			e.directive_missing_name({ start, end: start + colon_index + 1 }, name);
+			e.directive_missing_name({ start, end: start + colon_index - 1 }, name);
 		}
 
 		if (type === 'StyleDirective') {
@@ -684,7 +684,7 @@ function read_attribute(parser) {
 			!directive.expression
 		) {
 			directive.expression = /** @type {any} */ ({
-				start: start + colon_index + 1,
+				start: start + colon_index - 1,
 				end,
 				type: 'Identifier',
 				name: directive.name
